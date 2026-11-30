@@ -4,7 +4,9 @@ This iteration supports booking an appointment for a patient at the clinic or
 over the phone, and searching a professional's availability directly or during
 booking.
 
-- `Patient` identifies the patient.
+- `Patient` identifies a registered patient.
+- `PatientService` registers patients, assigns unique IDs, and finds patients by
+  ID or a case-insensitive name search. Names may be shared by different patients.
 - `Appointment` stores the patient, professional ID, time, and booking method.
 - `BookingMethod` distinguishes `InClinic` and `ByPhone` bookings.
 - `AppointmentService` searches available slots and reserves an available slot.
@@ -46,7 +48,12 @@ service.CreateRepeatingAvailability(
     TimeSpan.FromHours(12), TimeSpan.FromMinutes(30));
 ```
 
-The application starts with no professionals, availabilities, or appointments.
+The application starts with no patients, professionals, availabilities, or appointments.
+Use option 6 to register a patient once; the application assigns their ID.
+Option 7 searches by name, or lists all registered patients with a blank search.
+Booking lists/searches registered patients and asks for an existing patient ID,
+reusing that record for subsequent appointments. Unregistered IDs are rejected
+by the booking service, including when called outside the console.
 Use option 3 to enter a professional and create an individual availability slot
 or create a repeating schedule using a professional ID,
 or option 4 to import a CSV with columns

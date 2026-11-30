@@ -30,6 +30,11 @@ public class AppointmentService
         // Check availability and reserve the slot as one operation.
         lock (state.Sync)
         {
+            // Resolve the registry record, so callers cannot book an unregistered
+            // patient or replace a registered patient's details through booking.
+            patient = state.Patients.Find(p => p.Id == patient.Id)
+                ?? throw new ArgumentException("Patient is not registered.", nameof(patient));
+
             // Indirectly use Search Availability.
             var available = availabilityService.SearchAvailability(
                 professionalId, requestedTime.Date);

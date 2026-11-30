@@ -3,13 +3,14 @@ using System.Collections.Concurrent;
 internal static class Tests
 {
     private static readonly DateTime Today = new(2026, 11, 17);
-    private static readonly Patient Patient = new() { Id = 1, Name = "John" };
 
     private static void Main()
     {
+        CheckPatientRegistry();
         CheckRepeatingAvailability();
         var availability = new AvailabilityService(() => Today.AddHours(10));
         var service = new AppointmentService(availability);
+        var Patient = new PatientService(availability).RegisterPatient("John");
         var tomorrow = Today.AddDays(1);
         Check(availability.SearchAvailability(101, tomorrow).Count == 0, "Start with no availability");
         Reject<InvalidOperationException>(() => service.BookAppointment(Patient, 101, tomorrow.AddHours(10), BookingMethod.InClinic));
@@ -62,10 +63,48 @@ internal static class Tests
         Console.WriteLine("All appointment workflow checks passed.");
     }
 
+    private static void CheckPatientRegistry()
+    {
+        var availability = new AvailabilityService(() => Today);
+        var registry = new PatientService(availability);
+        var booking = new AppointmentService(availability);
+        Check(registry.SearchByName("").Count == 0, "Registry starts empty");
+        Reject<ArgumentException>(() => registry.RegisterPatient("  "));
+        Reject<ArgumentException>(() => registry.RegisterPatient(null!));
+        Reject<ArgumentOutOfRangeException>(() => registry.FindById(0));
+        var john = registry.RegisterPatient(" John ");
+        var sameName = registry.RegisterPatient("John");
+        Check(john.Id != sameName.Id && john.Name == "John", "Assign unique IDs and trim names");
+        Check(registry.SearchByName("OH").Count == 2, "Search is case insensitive; names may repeat");
+        Check(new PatientService(availability).FindById(john.Id) == john, "Registry is shared across services");
+        Check(registry.FindById(999) is null, "Unknown patient is not found");
+        var snapshot = registry.SearchByName("");
+        snapshot.Clear();
+        Check(registry.SearchByName("").Count == 2, "Returned list cannot clear the registry");
+
+        var start = Today.AddDays(1).AddHours(9);
+        availability.CreateAvailability(101, start, start.AddHours(1));
+        availability.CreateAvailability(101, start.AddHours(1), start.AddHours(2));
+        Reject<ArgumentException>(() => booking.BookAppointment(
+            new Patient { Id = 999, Name = "Unknown" }, 101, start, BookingMethod.InClinic));
+        Check(availability.SearchAvailability(101, start.Date).Count == 2,
+            "Rejected patient leaves the slot available");
+        var first = booking.BookAppointment(john, 101, start, BookingMethod.InClinic);
+        var second = booking.BookAppointment(new Patient { Id = john.Id, Name = "Changed" },
+            101, start.AddHours(1), BookingMethod.ByPhone);
+        Check(ReferenceEquals(first.Patient, john) && ReferenceEquals(second.Patient, john)
+            && registry.SearchByName("").Count == 2, "Bookings reuse the canonical patient record");
+
+        var ids = new ConcurrentBag<int>();
+        Parallel.For(0, 20, _ => ids.Add(registry.RegisterPatient("Concurrent").Id));
+        Check(ids.Distinct().Count() == 20, "Concurrent registrations have unique IDs");
+    }
+
     private static void CheckRepeatingAvailability()
     {
         var availability = new AvailabilityService(() => new DateTime(2026, 10, 31));
         var service = new AppointmentService(availability);
+        var Patient = new PatientService(availability).RegisterPatient("John");
         var first = new DateTime(2026, 11, 1);
         var last = new DateTime(2026, 11, 30);
         var monday = new[] { DayOfWeek.Monday };

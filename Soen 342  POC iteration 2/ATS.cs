@@ -8,6 +8,7 @@ public class Program
     {
         AvailabilityService availabilityService = new();
         AppointmentService appointmentService = new(availabilityService);
+        PatientService patientService = new(availabilityService);
         Console.WriteLine("Welcome to Appointment Management.");
 
         while (true)
@@ -18,6 +19,8 @@ public class Program
             Console.WriteLine("3. Create availability");
             Console.WriteLine("4. Import from CSV");
             Console.WriteLine("5. Export to CSV");
+            Console.WriteLine("6. Register a patient");
+            Console.WriteLine("7. Find or list registered patients");
             Console.WriteLine("0. Exit");
             Console.Write("Choose an option: ");
 
@@ -25,7 +28,7 @@ public class Program
             switch (choice)
             {
                 case "1":
-                    RunAction(() => BookAppointment(availabilityService, appointmentService));
+                    RunAction(() => BookAppointment(availabilityService, appointmentService, patientService));
                     break;
                 case "2":
                     RunAction(() => ShowAllAvailability(availabilityService));
@@ -39,6 +42,12 @@ public class Program
                 case "5":
                     CsvExport.exportToCSV(availabilityService);
                     break;
+                case "6":
+                    RunAction(() => RegisterPatient(patientService));
+                    break;
+                case "7":
+                    RunAction(() => ShowPatients(patientService));
+                    break;
                 case "0":
                     Console.WriteLine("you selected exit");
                     Console.WriteLine("Goodbye!");
@@ -47,7 +56,7 @@ public class Program
                     Console.WriteLine("Goodbye!");
                     return;
                 default:
-                    Console.WriteLine("Please choose an option from 0 to 5.");
+                    Console.WriteLine("Please choose an option from 0 to 7.");
                     break;
             }
         }
@@ -163,8 +172,25 @@ public class Program
         }
     }
 
+    private static void RegisterPatient(PatientService patients)
+    {
+        var patient = patients.RegisterPatient(ReadRequired("Patient name: "));
+        Console.WriteLine($"Registered {patient.Name}. Patient ID: {patient.Id}.");
+    }
+
+    private static void ShowPatients(PatientService patients)
+    {
+        Console.Write("Search patient name (leave blank to list all): ");
+        string? search = Console.ReadLine();
+        if (search is null) throw new OperationCanceledException();
+        var matches = patients.SearchByName(search);
+        if (matches.Count == 0) Console.WriteLine("No matching registered patients.");
+        foreach (var patient in matches)
+            Console.WriteLine($"{patient.Id}. {patient.Name}");
+    }
+
     private static void BookAppointment(AvailabilityService availability,
-        AppointmentService appointments)
+        AppointmentService appointments, PatientService patients)
     {
         if (!HasAvailability(availability)) return;
 
@@ -200,13 +226,15 @@ public class Program
         int selection = int.Parse(ReadRequired("Slot number: "));
         if (selection < 1 || selection > slots.Count)
             throw new ArgumentException("Select a slot from the list.");
-        int patientId = int.Parse(ReadRequired("Patient ID: "));
-        string patientName = ReadRequired("Patient name: ");
+        ShowPatients(patients);
+        int patientId = int.Parse(ReadRequired("Registered patient ID (register new patients using option 6): "));
+        Patient patient = patients.FindById(patientId)
+            ?? throw new ArgumentException("Patient is not registered. Use option 6 to register first.");
         string method = ReadRequired("Booking method (1 = in clinic, 2 = by phone): ");
         if (method != "1" && method != "2")
             throw new ArgumentException("Select booking method 1 or 2.");
         var appointment = appointments.BookAppointment(
-            new Patient { Id = patientId, Name = patientName }, professionalId, slots[selection - 1],
+            patient, professionalId, slots[selection - 1],
             method == "1" ? BookingMethod.InClinic : BookingMethod.ByPhone);
         Console.WriteLine($"Appointment booked for {appointment.Patient.Name} at {appointment.DateTime:yyyy-MM-dd HH:mm}.");
     }
