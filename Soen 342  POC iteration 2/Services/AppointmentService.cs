@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 
 public class AppointmentService
 {
@@ -17,7 +18,8 @@ public class AppointmentService
         Patient patient,
         int professionalId,
         DateTime requestedTime,
-        BookingMethod method)
+        BookingMethod method,
+        string? referralType = null)
     {
         ArgumentNullException.ThrowIfNull(patient);
         if (patient.Id <= 0 || string.IsNullOrWhiteSpace(patient.Name))
@@ -51,12 +53,26 @@ public class AppointmentService
                 Patient = patient,
                 ProfessionalId = professionalId,
                 DateTime = requestedTime,
+                End = state.Availabilities.Single(a =>
+                    a.ProfessionalId == professionalId && a.Start == requestedTime).End,
+                ReferralType = string.IsNullOrWhiteSpace(referralType) ? null : referralType.Trim(),
                 Method = method
             };
 
             state.Appointments.Add(appointment);
 
             return appointment;
+        }
+    }
+
+    public void CancelAppointment(int appointmentId)
+    {
+        if (appointmentId <= 0) throw new ArgumentOutOfRangeException(nameof(appointmentId));
+        lock (state.Sync)
+        {
+            var appointment = state.Appointments.Find(a => a.Id == appointmentId)
+                ?? throw new ArgumentException("Appointment was not found.", nameof(appointmentId));
+            appointment.Status = AppointmentStatus.Cancelled;
         }
     }
 }

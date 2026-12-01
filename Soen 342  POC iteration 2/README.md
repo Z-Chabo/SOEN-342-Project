@@ -7,7 +7,8 @@ booking.
 - `Patient` identifies a registered patient.
 - `PatientService` registers patients, assigns unique IDs, and finds patients by
   ID or a case-insensitive name search. Names may be shared by different patients.
-- `Appointment` stores the patient, professional ID, time, and booking method.
+- `Appointment` stores the registered patient, professional ID, start/end times,
+  booking method, optional referral type, status, and stable opaque calendar UID.
 - `BookingMethod` distinguishes `InClinic` and `ByPhone` bookings.
 - `AppointmentService` searches available slots and reserves an available slot.
   Booking checks and reservation occur under one lock to prevent two callers
@@ -21,7 +22,7 @@ Requires the .NET 10 SDK. Run the demonstration with:
 dotnet run --project ATS.csproj
 ```
 
-Run the dependency-free workflow checks with:
+Run the workflow and calendar export checks with:
 
 ```powershell
 dotnet run --project tests/ATS.Tests.csproj
@@ -74,5 +75,53 @@ option 3 and the service API.
 
 Data is held in memory for one service instance and is lost when the application
 exits. Both booking methods follow the same availability rules. This iteration
-does not include a graphical user interface, database, appointment cancellation,
+does not include a graphical user interface, database,
 or authentication.
+
+## iCalendar appointment export
+
+After registering a patient and creating availability, use option 1 to book.
+The end time is copied from the booked availability slot; it is not assumed to
+be a fixed duration. Enter an optional referral type during booking. This is a
+simple classification field, not a complete referral management implementation.
+
+Option 8 exports booked appointments by exactly one of professional ID, patient
+ID, or referral type (case-insensitive). Blank start date means the current
+clinic date, including appointments earlier that day; an explicit start date is
+inclusive. Cancelled appointments are excluded. If nothing matches, no file is
+created. Enter a destination filename or full path; `.ics` is appended when
+missing, and replacing an existing file requires confirmation. Option 9 cancels
+an appointment using the appointment ID printed after booking and releases its slot.
+
+The service projects appointments into `CalendarExportEvent` records containing
+only an opaque UID, generic `Medical appointment` title, start, and end. No patient
+names, internal patient/professional IDs, referral text, notes, diagnoses, insurance
+details, or RAMQ fields are serialized. This applies to all export types,
+including professional calendars. The current patient model has only ID and name;
+future confidential fields must not be added to this export projection.
+
+`AppointmentExportService` applies domain selection/privacy rules and depends on
+`ICalendarExportGateway`. `IcalNetExportGateway` implements that interface and
+is the only production class using Ical.Net (NuGet version 5.2.4). It serializes
+RFC 5545 calendar text. `CalendarExportConsole` handles prompts and UTF-8 file
+writing. The initial build restores the NuGet package and its dependencies.
+
+Appointments use the clinic computer's local timezone, consistent with booking.
+The service converts them to UTC for export, applying the offset for each date,
+including daylight saving. Invalid or ambiguous DST-transition times are rejected
+instead of guessing an instant. A configured timezone and clock may be supplied
+to the export service for testing or deployment. Calendar UIDs remain stable for
+the lifetime of each appointment; persist them along with appointments when adding
+SQLite. Export is a snapshot for manual import, not an online synchronization or
+cancellation-notification service.
+
+Example: register a patient (6), create a future slot (3), book it (1), export by
+patient ID (8), then import the resulting `.ics` into a calendar application.
+The console is a staff-facing prototype; authentication/role enforcement and
+SQLite persistence remain separate Iteration III work.
+
+Updated UML and a sample professional export interaction are in
+[the diagrams document]. It includes all presentation and
+domain objects participating in that sample export.
+
+Library documentation: https://github.com/ical-org/ical.net/wiki

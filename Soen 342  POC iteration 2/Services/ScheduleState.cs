@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 
-// Both services use the same state and lock so checking and booking stay atomic.
+// Services share state and a lock so registration, booking, cancellation, and
+// calendar export snapshots observe consistent scheduling data.
 internal sealed class ScheduleState
 {
     internal List<Patient> Patients { get; } = new();

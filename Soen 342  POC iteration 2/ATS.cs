@@ -9,6 +9,7 @@ public class Program
         AvailabilityService availabilityService = new();
         AppointmentService appointmentService = new(availabilityService);
         PatientService patientService = new(availabilityService);
+        AppointmentExportService exportService = new(availabilityService, new IcalNetExportGateway());
         Console.WriteLine("Welcome to Appointment Management.");
 
         while (true)
@@ -21,6 +22,8 @@ public class Program
             Console.WriteLine("5. Export to CSV");
             Console.WriteLine("6. Register a patient");
             Console.WriteLine("7. Find or list registered patients");
+            Console.WriteLine("8. Export appointments to iCalendar (.ics)");
+            Console.WriteLine("9. Cancel an appointment");
             Console.WriteLine("0. Exit");
             Console.Write("Choose an option: ");
 
@@ -48,6 +51,16 @@ public class Program
                 case "7":
                     RunAction(() => ShowPatients(patientService));
                     break;
+                case "8":
+                    RunAction(() => CalendarExportConsole.Export(exportService));
+                    break;
+                case "9":
+                    RunAction(() =>
+                    {
+                        appointmentService.CancelAppointment(int.Parse(ReadRequired("Appointment ID to cancel: ")));
+                        Console.WriteLine("Appointment cancelled.");
+                    });
+                    break;
                 case "0":
                     Console.WriteLine("you selected exit");
                     Console.WriteLine("Goodbye!");
@@ -56,7 +69,7 @@ public class Program
                     Console.WriteLine("Goodbye!");
                     return;
                 default:
-                    Console.WriteLine("Please choose an option from 0 to 7.");
+                    Console.WriteLine("Please choose an option from 0 to 9.");
                     break;
             }
         }
@@ -233,9 +246,11 @@ public class Program
         string method = ReadRequired("Booking method (1 = in clinic, 2 = by phone): ");
         if (method != "1" && method != "2")
             throw new ArgumentException("Select booking method 1 or 2.");
+        Console.Write("Referral type (blank if none): ");
+        string referralType = Console.ReadLine()?.Trim() ?? throw new OperationCanceledException();
         var appointment = appointments.BookAppointment(
             patient, professionalId, slots[selection - 1],
-            method == "1" ? BookingMethod.InClinic : BookingMethod.ByPhone);
-        Console.WriteLine($"Appointment booked for {appointment.Patient.Name} at {appointment.DateTime:yyyy-MM-dd HH:mm}.");
+            method == "1" ? BookingMethod.InClinic : BookingMethod.ByPhone, referralType);
+        Console.WriteLine($"Appointment {appointment.Id} booked for {appointment.Patient.Name} at {appointment.DateTime:yyyy-MM-dd HH:mm}.");
     }
 }

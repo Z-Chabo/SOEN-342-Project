@@ -7,6 +7,7 @@ internal static class Tests
     private static void Main()
     {
         CheckPatientRegistry();
+        CalendarExportTests.Run();
         CheckRepeatingAvailability();
         var availability = new AvailabilityService(() => Today.AddHours(10));
         var service = new AppointmentService(availability);

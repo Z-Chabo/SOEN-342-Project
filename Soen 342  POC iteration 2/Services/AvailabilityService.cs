@@ -128,7 +128,8 @@ public class AvailabilityService
         return State.Availabilities
             .Where(slot => slot.ProfessionalId == professionalId &&
                 slot.Start.Date == date.Date && slot.Start > currentTime &&
-                !State.Appointments.Any(a => a.ProfessionalId == professionalId &&
+                !State.Appointments.Any(a => a.Status == AppointmentStatus.Booked &&
+                    a.ProfessionalId == professionalId &&
                     a.DateTime == slot.Start))
             .OrderBy(slot => slot.Start)
             .Select(slot => slot.Start)
