@@ -1,7 +1,7 @@
 -- ocl-01: Valid appointment time
 context Appointment
 inv ValidAppointmentTime:
-    self.dateTime < self.endTime
+    self.dateTime < self.end
 
 --ocl-02: Referring professional required
 context Referral
@@ -17,13 +17,13 @@ inv RequestedSpecialityOrProfessional:
 context Appointment
 inv WithinProfessionalAvailability:
     self.status = AppointmentStatus::Booked implies
-        self.professional.schedule->exists(a |self.dateTime >= a.startTime and self.endTime <= a.endTime)
+        self.professional.schedule->exists(a |self.dateTime >= a.startTime and self.end <= a.endTime)
 
 --ocl-5: No professional double booking
 context HealthcareProfessional
 inv NoProfessionalDoubleBooking:
     let booked = self.appointments->select(a |a.status = AppointmentStatus::Booked)
-     in booked->forAll(a1, a2 | a1 <> a2 implies(a1.endTime <= a2.dateTime or a2.endTime <= a1.dateTime))
+     in booked->forAll(a1, a2 | a1 <> a2 implies(a1.end <= a2.dateTime or a2.end <= a1.dateTime))
 
 --ocl-6: No resource double booking
 context Resource
