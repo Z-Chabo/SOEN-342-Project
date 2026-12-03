@@ -6,6 +6,7 @@ internal static class Tests
 
     private static void Main()
     {
+        FinalizationTests.Run();
         CheckPatientRegistry();
         CalendarExportTests.Run();
         CheckRepeatingAvailability();

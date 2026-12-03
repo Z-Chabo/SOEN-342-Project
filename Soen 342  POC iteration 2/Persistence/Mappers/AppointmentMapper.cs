@@ -23,12 +23,12 @@ public sealed class AppointmentMapper
         if (appointment.Id == 0)
             id = gateway.Insert(appointment.Patient.Id, appointment.ProfessionalId,
                 appointment.DateTime, appointment.End, appointment.ReferralType,
-                (int)appointment.Status, (int)appointment.Method, connection, transaction);
+                (int)appointment.Status, (int)appointment.Method, connection, transaction, appointment.AdditionalNotes);
         else
         {
             if (gateway.Update(appointment.Id, appointment.Patient.Id, appointment.ProfessionalId,
                     appointment.DateTime, appointment.End, appointment.ReferralType,
-                    (int)appointment.Status, (int)appointment.Method, connection, transaction) == 0)
+                    (int)appointment.Status, (int)appointment.Method, connection, transaction, appointment.AdditionalNotes) == 0)
                 throw new InvalidOperationException($"Appointment {appointment.Id} was not found.");
             id = appointment.Id;
         }
@@ -38,7 +38,8 @@ public sealed class AppointmentMapper
             Id = checked((int)id), Patient = appointment.Patient,
             ProfessionalId = appointment.ProfessionalId, DateTime = appointment.DateTime,
             End = appointment.End, ReferralType = appointment.ReferralType,
-            Status = appointment.Status, Method = appointment.Method
+            Status = appointment.Status, Method = appointment.Method,
+            AdditionalNotes = appointment.AdditionalNotes, CalendarUid = appointment.CalendarUid
         };
     }
 
@@ -82,7 +83,8 @@ public sealed class AppointmentMapper
             Id = checked((int)row.Id), Patient = patient,
             ProfessionalId = checked((int)row.ProfessionalId), DateTime = row.Start,
             End = row.End, ReferralType = row.ReferralType,
-            Status = (AppointmentStatus)row.Status, Method = (BookingMethod)row.Method
+            Status = (AppointmentStatus)row.Status, Method = (BookingMethod)row.Method,
+            AdditionalNotes = row.AdditionalNotes
         };
     }
 }

@@ -10,5 +10,6 @@ public class Appointment
     public string? ReferralType { get; init; }
     public AppointmentStatus Status { get; internal set; } = AppointmentStatus.Booked;
     public string CalendarUid { get; init; } = Guid.NewGuid().ToString("N") + "@ats";
+    public string? AdditionalNotes { get; internal set; }
     public BookingMethod Method { get; init; }
 }

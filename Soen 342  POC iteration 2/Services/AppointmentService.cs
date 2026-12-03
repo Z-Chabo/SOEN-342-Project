@@ -70,6 +70,40 @@ public class AppointmentService
         }
     }
 
+    public Appointment[] GetAppointmentsForProfessional(int professionalId)
+    {
+        if (professionalId <= 0) throw new ArgumentOutOfRangeException(nameof(professionalId));
+        lock (state.Sync)
+            return state.Appointments.Where(a => a.ProfessionalId == professionalId)
+                .OrderBy(a => a.DateTime).ThenBy(a => a.Id).ToArray();
+    }
+
+    public void FinalizeAppointment(int appointmentId, string? notes = null)
+    {
+        if (appointmentId <= 0) throw new ArgumentOutOfRangeException(nameof(appointmentId));
+        lock (state.Sync)
+        {
+            var appointment = state.Appointments.Find(a => a.Id == appointmentId)
+                ?? throw new ArgumentException("Appointment was not found.", nameof(appointmentId));
+            if (appointment.Status != AppointmentStatus.Booked)
+                throw new InvalidOperationException("Only booked appointments can be finalized.");
+
+            var previousNotes = appointment.AdditionalNotes;
+            appointment.AdditionalNotes = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim();
+            appointment.Status = AppointmentStatus.Completed;
+            try
+            {
+                if (mapper is not null) mapper.Save(appointment);
+            }
+            catch
+            {
+                appointment.AdditionalNotes = previousNotes;
+                appointment.Status = AppointmentStatus.Booked;
+                throw;
+            }
+        }
+    }
+
     public void CancelAppointment(int appointmentId)
     {
         if (appointmentId <= 0) throw new ArgumentOutOfRangeException(nameof(appointmentId));
@@ -77,6 +111,8 @@ public class AppointmentService
         {
             var appointment = state.Appointments.Find(a => a.Id == appointmentId)
                 ?? throw new ArgumentException("Appointment was not found.", nameof(appointmentId));
+            if (appointment.Status == AppointmentStatus.Completed)
+                throw new InvalidOperationException("Completed appointments cannot be cancelled.");
             appointment.Status = AppointmentStatus.Cancelled;
             if (mapper is not null) mapper.Save(appointment);
         }
