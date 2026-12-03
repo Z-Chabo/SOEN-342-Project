@@ -1,0 +1,35 @@
+-- ocl-01: Valid appointment time
+context Appointment
+inv ValidAppointmentTime:
+    self.dateTime < self.endTime
+
+--ocl-02: Referring professional required
+context Referral
+inv ReferringProfessionalRequired:
+    not self.referringProfessional.oclIsUndefined()
+
+--ocl-03: Requested specialty or professional
+context Referral
+inv RequestedSpecialityOrProfessional:
+    not self.requestedSpeciality.oclIsUndefined() or not self.requestedProfessional.oclIsUndefined()
+
+--ocl-04: Appointment within professional availability
+context Appointment
+inv WithinProfessionalAvailability:
+    self.status = AppointmentStatus::Booked implies
+        self.professional.schedule->exists(a |self.dateTime >= a.startTime and self.endTime <= a.endTime)
+
+--ocl-5: No professional double booking
+context HealthcareProfessional
+inv NoProfessionalDoubleBooking:
+    let booked = self.appointments->select(a |a.status = AppointmentStatus::Booked)
+     in booked->forAll(a1, a2 | a1 <> a2 implies(a1.endTime <= a2.dateTime or a2.endTime <= a1.dateTime))
+
+--ocl-6: No resource double booking
+context Resource
+inv NoResourceDoubleBooking:
+    let activeAllocations = self.allocations->select(r |r.appointment.status = AppointmentStatus::Booked)
+     in
+        activeAllocations->forAll(r1, r2 |r1 <> r2 implies(r1.endDateTime <= r2.startDateTime or r2.endDateTime <= r1.startDateTime))
+
+
