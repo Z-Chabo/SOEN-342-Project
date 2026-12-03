@@ -9,16 +9,51 @@ public static class CalendarExportConsole
     public static void Export(AppointmentExportService service)
     {
         Console.WriteLine("Export appointments by: 1. Professional  2. Patient  3. Referral type");
-        AppointmentExportFilter filter = Read("Selection: ") switch
+        AppointmentExportFilter filter;
+        while (true)
         {
-            "1" => new AppointmentExportFilter.Professional(int.Parse(Read("Professional ID: "))),
-            "2" => new AppointmentExportFilter.Patient(int.Parse(Read("Patient ID: "))),
-            "3" => new AppointmentExportFilter.Referral(Read("Referral type: ")),
-            _ => throw new ArgumentException("Select export type 1, 2, or 3.")
-        };
-        string date = Read("Start date (yyyy-MM-dd, blank for today): ");
-        DateTime? startDate = date.Length == 0 ? null
-            : DateTime.ParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture);
+            string selection = Read("Selection (1, 2, or 3): ");
+            if (selection == "1")
+            {
+                int id;
+                while (!int.TryParse(Read("Professional ID: "), out id) || id <= 0)
+                    Console.WriteLine("Enter a positive numeric professional ID.");
+                filter = new AppointmentExportFilter.Professional(id);
+                break;
+            }
+            if (selection == "2")
+            {
+                int id;
+                while (!int.TryParse(Read("Patient ID: "), out id) || id <= 0)
+                    Console.WriteLine("Enter a positive numeric patient ID.");
+                filter = new AppointmentExportFilter.Patient(id);
+                break;
+            }
+            if (selection == "3")
+            {
+                string referral = Read("Referral type: ");
+                while (string.IsNullOrWhiteSpace(referral))
+                {
+                    Console.WriteLine("Referral type is required.");
+                    referral = Read("Referral type: ");
+                }
+                filter = new AppointmentExportFilter.Referral(referral);
+                break;
+            }
+            Console.WriteLine("Select export type 1, 2, or 3.");
+        }
+        DateTime? startDate = null;
+        while (true)
+        {
+            string date = Read("Start date (yyyy-MM-dd, blank for today): ");
+            if (date.Length == 0) break;
+            try
+            {
+                startDate = DateTime.ParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture);
+                break;
+            }
+            catch (FormatException) { Console.WriteLine("Enter the date as yyyy-MM-dd, or leave it blank for today."); }
+        }
         var result = service.Export(filter, startDate);
         if (result.AppointmentCount == 0)
         {
@@ -27,7 +62,11 @@ public static class CalendarExportConsole
         }
 
         string path = Read("Destination .ics file name or full path (include file name to create): ").Trim('"');
-        if (string.IsNullOrWhiteSpace(path)) throw new ArgumentException("A file name is required.");
+        while (string.IsNullOrWhiteSpace(path))
+        {
+            Console.WriteLine("A file name is required.");
+            path = Read("Destination .ics file name or full path: ").Trim('"');
+        }
         if (!path.EndsWith(".ics", StringComparison.OrdinalIgnoreCase)) path += ".ics";
         try
         {
