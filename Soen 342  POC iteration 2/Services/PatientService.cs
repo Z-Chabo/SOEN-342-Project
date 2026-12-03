@@ -5,11 +5,14 @@ using System.Linq;
 public class PatientService
 {
     private readonly ScheduleState state;
+    private readonly PatientMapper? mapper;
 
-    public PatientService(AvailabilityService availabilityService)
+    public PatientService(AvailabilityService availabilityService, PatientMapper? mapper = null)
     {
         ArgumentNullException.ThrowIfNull(availabilityService);
         state = availabilityService.State;
+        this.mapper = mapper;
+        if (mapper is not null) state.Patients.AddRange(mapper.FindAll());
     }
 
     public Patient RegisterPatient(string name)
@@ -21,9 +24,10 @@ public class PatientService
         {
             var patient = new Patient
             {
-                Id = checked(state.Patients.Select(p => p.Id).DefaultIfEmpty().Max() + 1),
+                Id = mapper is null ? checked(state.Patients.Select(p => p.Id).DefaultIfEmpty().Max() + 1) : 0,
                 Name = name.Trim()
             };
+            if (mapper is not null) patient = mapper.Save(patient);
             state.Patients.Add(patient);
             return patient;
         }

@@ -5,12 +5,15 @@ public class AppointmentService
 {
     private readonly AvailabilityService availabilityService;
     private readonly ScheduleState state;
+    private readonly AppointmentMapper? mapper;
 
-    public AppointmentService(AvailabilityService availabilityService)
+    public AppointmentService(AvailabilityService availabilityService, AppointmentMapper? mapper = null)
     {
         ArgumentNullException.ThrowIfNull(availabilityService);
         this.availabilityService = availabilityService;
         state = availabilityService.State;
+        this.mapper = mapper;
+        if (mapper is not null) state.Appointments.AddRange(mapper.FindAll());
     }
 
     // Use case 2: Book an Appointment
@@ -49,7 +52,7 @@ public class AppointmentService
 
             Appointment appointment = new Appointment
             {
-                Id = state.Appointments.Count + 1,
+                Id = mapper is null ? state.Appointments.Count + 1 : 0,
                 Patient = patient,
                 ProfessionalId = professionalId,
                 DateTime = requestedTime,
@@ -58,6 +61,8 @@ public class AppointmentService
                 ReferralType = string.IsNullOrWhiteSpace(referralType) ? null : referralType.Trim(),
                 Method = method
             };
+
+            if (mapper is not null) appointment = mapper.Save(appointment);
 
             state.Appointments.Add(appointment);
 
@@ -73,6 +78,7 @@ public class AppointmentService
             var appointment = state.Appointments.Find(a => a.Id == appointmentId)
                 ?? throw new ArgumentException("Appointment was not found.", nameof(appointmentId));
             appointment.Status = AppointmentStatus.Cancelled;
+            if (mapper is not null) mapper.Save(appointment);
         }
     }
 }

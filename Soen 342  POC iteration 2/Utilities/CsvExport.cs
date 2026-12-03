@@ -38,11 +38,12 @@ public static class CsvExport
                 var availabilities = service.GetAllAvailabilities();
                 using (var writer = new StreamWriter(path, false, new UTF8Encoding(false)))
                 {
-                    writer.WriteLine("First Name,Last Name,Title,Specialty,Date,Start,End");
+                    writer.WriteLine("Professional ID,First Name,Last Name,Title,Specialty,Date,Start,End");
                     foreach (var (slot, professional) in availabilities)
                     {
                         string[] fields =
                         {
+                            slot.ProfessionalId.ToString(CultureInfo.InvariantCulture),
                             professional?.FirstName ?? "",
                             professional?.LastName ?? "",
                             professional?.Title ?? "",
