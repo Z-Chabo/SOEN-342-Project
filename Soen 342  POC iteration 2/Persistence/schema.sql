@@ -1,0 +1,82 @@
+PRAGMA foreign_keys = ON;
+
+CREATE TABLE IF NOT EXISTS Patients (
+    Id INTEGER PRIMARY KEY AUTOINCREMENT,
+    Name TEXT NOT NULL CHECK (length(trim(Name)) > 0)
+);
+
+CREATE TABLE IF NOT EXISTS MedicalProfessionals (
+    Id INTEGER PRIMARY KEY AUTOINCREMENT,
+    FirstName TEXT NOT NULL CHECK (length(trim(FirstName)) > 0),
+    LastName TEXT NOT NULL CHECK (length(trim(LastName)) > 0),
+    Title TEXT NOT NULL CHECK (length(trim(Title)) > 0),
+    Specialty TEXT NOT NULL CHECK (length(trim(Specialty)) > 0)
+);
+
+CREATE TABLE IF NOT EXISTS Availabilities (
+    Id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ProfessionalId INTEGER NOT NULL,
+    Start TEXT NOT NULL,
+    End TEXT NOT NULL,
+    FOREIGN KEY (ProfessionalId) REFERENCES MedicalProfessionals(Id),
+    CHECK (julianday(End) > julianday(Start)),
+    UNIQUE (ProfessionalId, Start)
+);
+
+CREATE INDEX IF NOT EXISTS IX_Availabilities_ProfessionalStart
+    ON Availabilities (ProfessionalId, Start);
+
+CREATE TABLE IF NOT EXISTS Appointments (
+    Id INTEGER PRIMARY KEY AUTOINCREMENT,
+    PatientId INTEGER NOT NULL,
+    ProfessionalId INTEGER NOT NULL,
+    Start TEXT NOT NULL,
+    End TEXT NOT NULL,
+    ReferralType TEXT NULL,
+    Status INTEGER NOT NULL DEFAULT 0 CHECK (Status IN (0, 1)),
+    Method INTEGER NOT NULL,
+    FOREIGN KEY (PatientId) REFERENCES Patients(Id),
+    FOREIGN KEY (ProfessionalId) REFERENCES MedicalProfessionals(Id),
+    CHECK (julianday(End) > julianday(Start))
+);
+
+CREATE INDEX IF NOT EXISTS IX_Appointments_PatientStart
+    ON Appointments (PatientId, Start);
+
+CREATE INDEX IF NOT EXISTS IX_Appointments_ProfessionalStart
+    ON Appointments (ProfessionalId, Start);
+
+CREATE UNIQUE INDEX IF NOT EXISTS UX_Appointments_ActiveProfessionalStart
+    ON Appointments (ProfessionalId, Start)
+    WHERE Status = 0;
+
+CREATE TRIGGER IF NOT EXISTS TR_Appointments_NoOverlap_Insert
+BEFORE INSERT ON Appointments
+WHEN NEW.Status = 0
+BEGIN
+    SELECT CASE WHEN EXISTS (
+        SELECT 1
+        FROM Appointments existing
+        WHERE existing.Status = 0
+          AND julianday(NEW.Start) < julianday(existing.End)
+          AND julianday(NEW.End) > julianday(existing.Start)
+          AND (existing.ProfessionalId = NEW.ProfessionalId
+               OR existing.PatientId = NEW.PatientId)
+    ) THEN RAISE(ABORT, 'Booked appointments cannot overlap for the same professional or patient.') END;
+END;
+
+CREATE TRIGGER IF NOT EXISTS TR_Appointments_NoOverlap_Update
+BEFORE UPDATE OF PatientId, ProfessionalId, Start, End, Status ON Appointments
+WHEN NEW.Status = 0
+BEGIN
+    SELECT CASE WHEN EXISTS (
+        SELECT 1
+        FROM Appointments existing
+        WHERE existing.Id <> NEW.Id
+          AND existing.Status = 0
+          AND julianday(NEW.Start) < julianday(existing.End)
+          AND julianday(NEW.End) > julianday(existing.Start)
+          AND (existing.ProfessionalId = NEW.ProfessionalId
+               OR existing.PatientId = NEW.PatientId)
+    ) THEN RAISE(ABORT, 'Booked appointments cannot overlap for the same professional or patient.') END;
+END;

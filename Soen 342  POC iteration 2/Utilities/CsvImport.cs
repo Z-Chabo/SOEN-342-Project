@@ -16,7 +16,7 @@ public static class CsvImport
             using var parser = new TextFieldParser(sourceFile);
             parser.SetDelimiters(",");
             parser.HasFieldsEnclosedInQuotes = true;
-            string[] expected = { "First Name", "Last Name", "Title", "Specialty", "Date", "Start", "End" };
+            string[] expected = { "Professional ID", "First Name", "Last Name", "Title", "Specialty", "Date", "Start", "End" };
             var header = parser.ReadFields();
             if (header is null || !header.SequenceEqual(expected, StringComparer.OrdinalIgnoreCase))
             {
@@ -29,13 +29,16 @@ public static class CsvImport
                 try
                 {
                     var fields = parser.ReadFields();
-                    if (fields is null || fields.Length != 7 || fields.Any(string.IsNullOrWhiteSpace))
-                        throw new FormatException("Expected seven non-empty fields.");
-                    DateTime start = DateTime.ParseExact(fields[4] + " " + fields[5],
+                    if (fields is null || fields.Length != 8 || fields.Any(string.IsNullOrWhiteSpace))
+                        throw new FormatException("Expected eight non-empty fields.");
+                    if (!int.TryParse(fields[0], out int professionalId) || professionalId <= 0)
+                        throw new FormatException("Professional ID must be a positive whole number.");
+                    DateTime start = DateTime.ParseExact(fields[5] + " " + fields[6],
                         "yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
-                    DateTime end = DateTime.ParseExact(fields[4] + " " + fields[6],
+                    DateTime end = DateTime.ParseExact(fields[5] + " " + fields[7],
                         "yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
-                    service.ImportAvailability(fields[0], fields[1], fields[2], fields[3], start, end);
+                    service.ImportAvailability(professionalId, fields[1], fields[2],
+                        fields[3], fields[4], start, end);
                     imported++;
                 }
                 catch (Exception error) when (error is FormatException || error is ArgumentException ||

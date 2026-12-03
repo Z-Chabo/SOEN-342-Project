@@ -6,9 +6,16 @@ public class Program
 {
     public static void Main()
     {
-        AvailabilityService availabilityService = new();
-        AppointmentService appointmentService = new(availabilityService);
-        PatientService patientService = new(availabilityService);
+        var databaseConnection = new DatabaseConnection();
+        new DatabaseInitializer(databaseConnection).Initialize();
+
+        var patientMapper = new PatientMapper(new PatientGateway(databaseConnection));
+        var professionalMapper = new MedicalProfessionalMapper(new MedicalProfessionalGateway(databaseConnection));
+        var availabilityMapper = new AvailabilityMapper(new AvailabilityGateway(databaseConnection));
+        var appointmentMapper = new AppointmentMapper(new AppointmentGateway(databaseConnection), patientMapper);
+        AvailabilityService availabilityService = new(null, professionalMapper, availabilityMapper);
+        AppointmentService appointmentService = new(availabilityService, appointmentMapper);
+        PatientService patientService = new(availabilityService, patientMapper);
         AppointmentExportService exportService = new(availabilityService, new IcalNetExportGateway());
         Console.WriteLine("Welcome to Appointment Management.");
 
@@ -57,8 +64,19 @@ public class Program
                 case "9":
                     RunAction(() =>
                     {
-                        appointmentService.CancelAppointment(int.Parse(ReadRequired("Appointment ID to cancel: ")));
-                        Console.WriteLine("Appointment cancelled.");
+                        while (true)
+                        {
+                            try
+                            {
+                                int id = int.Parse(ReadRequired("Appointment ID to cancel: "));
+                                appointmentService.CancelAppointment(id);
+                                Console.WriteLine("Appointment cancelled.");
+                                break;
+                            }
+                            catch (FormatException) { Console.WriteLine("Enter a numeric appointment ID."); }
+                            catch (OverflowException) { Console.WriteLine("Enter a numeric appointment ID in the valid range."); }
+                            catch (ArgumentException error) { Console.WriteLine(error.Message + " Try again."); }
+                        }
                     });
                     break;
                 case "0":
@@ -84,19 +102,49 @@ public class Program
 
     private static string ReadRequired(string prompt)
     {
-        Console.Write(prompt);
-        string? value = Console.ReadLine();
-        if (value is null) throw new OperationCanceledException();
-        if (string.IsNullOrWhiteSpace(value))
-            throw new ArgumentException("A value is required. Please try again.");
-        return value.Trim();
+        while (true)
+        {
+            Console.Write(prompt);
+            string? value = Console.ReadLine();
+            if (value is null) throw new OperationCanceledException();
+            if (!string.IsNullOrWhiteSpace(value)) return value.Trim();
+            Console.WriteLine("A value is required. Please try again.");
+        }
     }
 
-    private static DateTime ReadDate() => DateTime.ParseExact(
-        ReadRequired("Date (yyyy-MM-dd): "), "yyyy-MM-dd", CultureInfo.InvariantCulture);
+    private static DateTime ReadDate(string prompt = "Date")
+    {
+        while (true)
+        {
+            try
+            {
+                return DateTime.ParseExact(ReadRequired(prompt + " (yyyy-M-d): "),
+                    new[] { "yyyy-M-d", "yyyy-MM-dd" }, CultureInfo.InvariantCulture,
+                    DateTimeStyles.None);
+            }
+            catch (FormatException)
+            {
+                Console.WriteLine("Enter the date as yyyy-M-d, for example 3030-7-5.");
+            }
+        }
+    }
 
-    private static TimeSpan ReadTime(string prompt) => DateTime.ParseExact(
-        ReadRequired(prompt + " (HH:mm): "), "HH:mm", CultureInfo.InvariantCulture).TimeOfDay;
+    private static TimeSpan ReadTime(string prompt)
+    {
+        while (true)
+        {
+            try
+            {
+                return DateTime.ParseExact(ReadRequired(prompt + " (h:mm AM/PM): "),
+                    new[] { "h:mm tt", "hh:mm tt" }, CultureInfo.InvariantCulture,
+                    DateTimeStyles.None).TimeOfDay;
+            }
+            catch (FormatException)
+            {
+                Console.WriteLine("Enter a 12-hour time with AM or PM, for example 5:30 PM.");
+            }
+        }
+    }
 
     private static void RunAction(Action action)
     {
@@ -111,32 +159,45 @@ public class Program
 
     private static void ChooseAvailabilityType(AvailabilityService service)
     {
-        string choice = ReadRequired("Availability type (1 = individual slot, 2 = repeating schedule): ");
-        switch (choice)
+        while (true)
         {
-            case "1":
-                CreateAvailability(service);
-                break;
-            case "2":
-                MakeAvailability(service);
-                break;
-            default:
-                throw new ArgumentException("Select availability type 1 or 2.");
+            string choice = ReadRequired("Availability type (1 = individual slot, 2 = repeating schedule): ");
+            if (choice == "1") { CreateAvailability(service); return; }
+            if (choice == "2") { MakeAvailability(service); return; }
+            Console.WriteLine("Select 1 or 2.");
         }
     }
 
     private static void MakeAvailability(AvailabilityService service)
     {
-        int professionalId = int.Parse(ReadRequired("Professional ID: "));
-        DateTime startDate = DateTime.ParseExact(ReadRequired("Start date (yyyy-MM-dd): "),
-            "yyyy-MM-dd", CultureInfo.InvariantCulture);
-        DateTime endDate = DateTime.ParseExact(ReadRequired("End date (yyyy-MM-dd): "),
-            "yyyy-MM-dd", CultureInfo.InvariantCulture);
-        DayOfWeek[] days = ReadRequired("Weekdays (e.g. Monday,Wednesday): ").Split(',')
-            .Select(day => Enum.Parse<DayOfWeek>(day.Trim(), true)).ToArray();
+        int professionalId;
+        while (!int.TryParse(ReadRequired("Professional ID: "), out professionalId) || professionalId <= 0)
+            Console.WriteLine("Enter a positive numeric professional ID.");
+        DateTime startDate = ReadDate("Start date");
+        DateTime endDate = ReadDate("End date");
+        DayOfWeek[] days;
+        while (true)
+        {
+            string[] names = ReadRequired("Weekdays (e.g. Monday,Wednesday): ").Split(',');
+            var parsedDays = new System.Collections.Generic.List<DayOfWeek>();
+            bool valid = names.Length > 0;
+            foreach (string name in names)
+            {
+                if (!Enum.TryParse(name.Trim(), true, out DayOfWeek day) || !Enum.IsDefined(day))
+                {
+                    valid = false;
+                    break;
+                }
+                parsedDays.Add(day);
+            }
+            if (valid) { days = parsedDays.ToArray(); break; }
+            Console.WriteLine("Enter valid weekday names separated by commas.");
+        }
         TimeSpan startTime = ReadTime("Daily start time");
         TimeSpan endTime = ReadTime("Daily end time");
-        int minutes = int.Parse(ReadRequired("Slot duration in minutes: "));
+        int minutes;
+        while (!int.TryParse(ReadRequired("Slot duration in minutes: "), out minutes) || minutes <= 0)
+            Console.WriteLine("Enter a positive whole number of minutes.");
         var slots = service.CreateRepeatingAvailability(professionalId, startDate, endDate,
             days, startTime, endTime, TimeSpan.FromMinutes(minutes));
         Console.WriteLine($"Created {slots.Count} availability slots.");
@@ -219,9 +280,10 @@ public class Program
                 ? $"{i + 1}. Professional ID: {id}"
                 : $"{i + 1}. {professional.Title} {professional.FirstName} {professional.LastName} ({professional.Specialty}) - ID: {id}");
         }
-        int professionalOption = int.Parse(ReadRequired("Choose a professional (option number): "));
-        if (professionalOption < 1 || professionalOption > professionals.Count)
-            throw new ArgumentException("Select a valid option from the professional list.");
+        int professionalOption;
+        while (!int.TryParse(ReadRequired("Choose a professional (option number): "), out professionalOption) ||
+               professionalOption < 1 || professionalOption > professionals.Count)
+            Console.WriteLine("Enter one of the listed option numbers.");
         int professionalId = professionals[professionalOption - 1].Id;
         DateTime date = ReadDate();
         var slots = availability.SearchAvailability(professionalId, date);
@@ -236,16 +298,28 @@ public class Program
                 a.ProfessionalId == professionalId && a.Start == slots[i]);
             Console.WriteLine($"{i + 1}. {slot.Start:HH:mm} - {slot.End:HH:mm}");
         }
-        int selection = int.Parse(ReadRequired("Slot number: "));
-        if (selection < 1 || selection > slots.Count)
-            throw new ArgumentException("Select a slot from the list.");
+        int selection;
+        while (!int.TryParse(ReadRequired("Slot number: "), out selection) || selection < 1 || selection > slots.Count)
+            Console.WriteLine("Enter one of the listed slot numbers.");
         ShowPatients(patients);
-        int patientId = int.Parse(ReadRequired("Registered patient ID (register new patients using option 6): "));
-        Patient patient = patients.FindById(patientId)
-            ?? throw new ArgumentException("Patient is not registered. Use option 6 to register first.");
-        string method = ReadRequired("Booking method (1 = in clinic, 2 = by phone): ");
-        if (method != "1" && method != "2")
-            throw new ArgumentException("Select booking method 1 or 2.");
+        Patient? patient = null;
+        while (patient is null)
+        {
+            if (!int.TryParse(ReadRequired("Registered patient ID (register new patients using option 6): "), out int patientId) || patientId <= 0)
+            {
+                Console.WriteLine("Enter a positive numeric patient ID.");
+                continue;
+            }
+            patient = patients.FindById(patientId);
+            if (patient is null) Console.WriteLine("Patient not found. Enter a registered patient ID.");
+        }
+        string method;
+        while (true)
+        {
+            method = ReadRequired("Booking method (1 = in clinic, 2 = by phone): ");
+            if (method == "1" || method == "2") break;
+            Console.WriteLine("Select 1 or 2.");
+        }
         Console.Write("Referral type (blank if none): ");
         string referralType = Console.ReadLine()?.Trim() ?? throw new OperationCanceledException();
         var appointment = appointments.BookAppointment(

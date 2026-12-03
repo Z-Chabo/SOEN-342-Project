@@ -6,10 +6,20 @@ public class AvailabilityService
 {
     internal ScheduleState State { get; } = new();
     private readonly Func<DateTime> now;
+    private readonly MedicalProfessionalMapper? professionalMapper;
+    private readonly AvailabilityMapper? availabilityMapper;
 
-    public AvailabilityService(Func<DateTime>? now = null)
+    public AvailabilityService(Func<DateTime>? now = null,
+        MedicalProfessionalMapper? professionalMapper = null,
+        AvailabilityMapper? availabilityMapper = null)
     {
         this.now = now ?? (() => DateTime.Now);
+        this.professionalMapper = professionalMapper;
+        this.availabilityMapper = availabilityMapper;
+        if (professionalMapper is not null)
+            State.Professionals.AddRange(professionalMapper.FindAll());
+        if (availabilityMapper is not null)
+            State.Availabilities.AddRange(availabilityMapper.FindAll());
     }
 
     public List<(Availability Slot, MedicalProfessional? Professional)> GetAllAvailabilities()
@@ -34,13 +44,52 @@ public class AvailabilityService
             bool isNew = professional is null;
             professional ??= new MedicalProfessional
             {
-                Id = Math.Max(State.Professionals.Select(p => p.Id).DefaultIfEmpty().Max(),
-                    State.Availabilities.Select(a => a.ProfessionalId).DefaultIfEmpty().Max()) + 1,
+                Id = professionalMapper is null
+                    ? Math.Max(State.Professionals.Select(p => p.Id).DefaultIfEmpty().Max(),
+                        State.Availabilities.Select(a => a.ProfessionalId).DefaultIfEmpty().Max()) + 1
+                    : 0,
                 FirstName = firstName, LastName = lastName, Title = title, Specialty = specialty
             };
-            var slot = CreateAvailability(professional.Id, start, end);
+            if (isNew && professionalMapper is not null)
+                professional = professionalMapper.Save(professional);
             if (isNew) State.Professionals.Add(professional);
-            return slot;
+            return CreateAvailability(professional.Id, start, end);
+        }
+    }
+
+    public Availability ImportAvailability(int professionalId, string firstName, string lastName,
+        string title, string specialty, DateTime start, DateTime end)
+    {
+        if (professionalId <= 0)
+            throw new ArgumentOutOfRangeException(nameof(professionalId));
+
+        lock (State.Sync)
+        {
+            var professional = State.Professionals.FirstOrDefault(p => p.Id == professionalId);
+            if (professional is not null &&
+                (!string.Equals(professional.FirstName, firstName, StringComparison.OrdinalIgnoreCase) ||
+                 !string.Equals(professional.LastName, lastName, StringComparison.OrdinalIgnoreCase) ||
+                 !string.Equals(professional.Title, title, StringComparison.OrdinalIgnoreCase) ||
+                 !string.Equals(professional.Specialty, specialty, StringComparison.OrdinalIgnoreCase)))
+                throw new ArgumentException($"Professional ID {professionalId} is already assigned to different details.");
+
+            bool isNew = professional is null;
+            if (isNew && State.Professionals.Any(p =>
+                    string.Equals(p.FirstName, firstName, StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(p.LastName, lastName, StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(p.Title, title, StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(p.Specialty, specialty, StringComparison.OrdinalIgnoreCase)))
+                throw new ArgumentException("These professional details are already registered under a different ID.");
+
+            professional ??= new MedicalProfessional
+            {
+                Id = professionalId, FirstName = firstName, LastName = lastName,
+                Title = title, Specialty = specialty
+            };
+            if (isNew && professionalMapper is not null)
+                professional = professionalMapper.SaveWithId(professional);
+            if (isNew) State.Professionals.Add(professional);
+            return CreateAvailability(professional.Id, start, end);
         }
     }
 
@@ -59,11 +108,12 @@ public class AvailabilityService
 
             var availability = new Availability
             {
-                Id = State.Availabilities.Count + 1,
+                Id = availabilityMapper is null ? State.Availabilities.Count + 1 : 0,
                 ProfessionalId = professionalId,
                 Start = start,
                 End = end
             };
+            if (availabilityMapper is not null) availability = availabilityMapper.Save(availability);
             State.Availabilities.Add(availability);
             return availability;
         }
