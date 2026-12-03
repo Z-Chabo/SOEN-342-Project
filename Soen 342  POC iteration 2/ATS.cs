@@ -19,7 +19,7 @@ public class Program
         AppointmentExportService exportService = new(availabilityService, new IcalNetExportGateway());
         var authenticationService = new AuthenticationService(new UserGateway(databaseConnection), patientService,
             professionalMapper);
-        Console.WriteLine("Welcome to Appointment Management.");
+        Console.WriteLine("\n=== Appointment Management ===\n");
 
         while (true)
         {
@@ -34,7 +34,7 @@ public class Program
     {
         while (true)
         {
-            Console.WriteLine("\n1. Log in\n2. Register\n0. Exit");
+            Console.WriteLine("\n--- Welcome ---\n\n1. Log in\n2. Register\n0. Exit\n");
             string choice = ReadRequired("Choose an option: ");
             if (choice == "0") return null;
             if (choice == "2")
@@ -49,10 +49,10 @@ public class Program
                     if (role == UserRole.Doctor)
                     {
                         var professionals = authentication.ListProfessionals();
-                        Console.WriteLine("Doctor account setup: enter an existing Professional ID from this list, or type N to create a new professional record.");
+                        Console.WriteLine("\n--- Doctor account setup ---\n\nChoose an existing professional or create a new record.\n");
                         foreach (var professional in professionals)
-                            Console.WriteLine($"Professional ID: {professional.Id} | {professional.Title} {professional.FirstName} {professional.LastName} ({professional.Specialty})");
-                        Console.Write("Professional ID or N for a new record: ");
+                            Console.WriteLine($"  ID: {professional.Id}  |  {professional.Title} {professional.FirstName} {professional.LastName}  |  {professional.Specialty}");
+                        Console.Write("\nProfessional ID or N for a new record: ");
                         string professionalChoice = Console.ReadLine()?.Trim() ?? throw new OperationCanceledException();
                         MedicalProfessional linkedProfessional;
                         if (string.Equals(professionalChoice, "N", StringComparison.OrdinalIgnoreCase))
@@ -93,7 +93,7 @@ public class Program
                     }
                     else if (role == UserRole.Patient)
                     {
-                        Console.WriteLine("Enter your RAMQ or private insurance number. If it matches an existing patient record without an account, that record will be linked.");
+                        Console.WriteLine("\n--- Patient account setup ---\n\nEnter your RAMQ or private insurance number. If it matches an existing patient record without an account, that record will be linked.");
                         Console.WriteLine("An insurance number already linked to another account cannot be registered again.");
                         string verificationType;
                         while (true)
@@ -203,10 +203,12 @@ public class Program
                     case "1": RunAction(() => BookAppointment(availabilityService, appointmentService,
                         patientService, user)); break;
                     case "2": RunAction(() => ShowAllAvailability(availabilityService)); break;
-                    case "3": RunAction(() => ShowPatientAppointments(appointmentService, availabilityService, user)); break;
-                    case "4": RunAction(() => CalendarExportConsole.ExportForPatient(exportService,
+                    case "3": RunAction(() => ReschedulePatientAppointment(availabilityService,
+                        appointmentService, user)); break;
+                    case "4": RunAction(() => ShowPatientAppointments(appointmentService, availabilityService, user)); break;
+                    case "5": RunAction(() => CalendarExportConsole.ExportForPatient(exportService,
                         user.PatientId ?? throw new InvalidOperationException("This patient account is not linked to a patient record."))); break;
-                    case "5": RunAction(() => ShowPatientProfile(patientService, user)); break;
+                    case "6": RunAction(() => ShowPatientProfile(patientService, user)); break;
                     default: Console.WriteLine("Choose an option shown for your role."); break;
                 }
                 continue;
@@ -215,10 +217,10 @@ public class Program
             {
                 switch (choice)
                 {
-                    case "1": RunAction(() => ShowDoctorAvailabilities(availabilityService, user)); break;
-                    case "2": RunAction(() => ShowDoctorAppointments(appointmentService, availabilityService, user)); break;
-                    case "3": RunAction(() => FinalizeAppointment(appointmentService, availabilityService,
+                    case "1": RunAction(() => ShowDoctorAppointments(appointmentService, availabilityService, user)); break;
+                    case "2": RunAction(() => FinalizeAppointment(appointmentService, availabilityService,
                         professionalId: user.ProfessionalId)); break;
+                    case "3": RunAction(() => ShowDoctorAvailabilities(availabilityService, user)); break;
                     case "4": RunAction(() => CalendarExportConsole.ExportForProfessional(exportService,
                         user.ProfessionalId ?? throw new InvalidOperationException("This doctor account is not linked to a professional record."))); break;
                     default: Console.WriteLine("Choose an option shown for your role."); break;
@@ -234,44 +236,34 @@ public class Program
                     RunAction(() => ShowAllAvailability(availabilityService));
                     break;
                 case "3":
-                    RunAction(() => ChooseAvailabilityType(availabilityService));
+                    RunAction(() => CancelAppointment(appointmentService));
                     break;
                 case "4":
-                    CsvImport.importFromCSV(availabilityService);
+                    RunAction(() => RescheduleAdminAppointment(availabilityService,
+                        appointmentService, patientService));
                     break;
                 case "5":
-                    CsvExport.exportToCSV(availabilityService);
+                    RunAction(() => ChooseAvailabilityType(availabilityService));
                     break;
                 case "6":
-                    RunAction(() => RegisterPatient(patientService));
+                    CsvImport.importFromCSV(availabilityService);
                     break;
                 case "7":
-                    RunAction(() => ShowPatients(patientService));
+                    CsvExport.exportToCSV(availabilityService);
                     break;
                 case "8":
-                    RunAction(() => CalendarExportConsole.Export(exportService));
+                    RunAction(() => RegisterPatient(patientService));
                     break;
                 case "9":
-                    RunAction(() =>
-                    {
-                        while (true)
-                        {
-                            try
-                            {
-                                int id = int.Parse(ReadRequired("Appointment ID to cancel: "));
-                                appointmentService.CancelAppointment(id);
-                                Console.WriteLine("Appointment cancelled.");
-                                break;
-                            }
-                            catch (FormatException) { Console.WriteLine("Enter a numeric appointment ID."); }
-                            catch (OverflowException) { Console.WriteLine("Enter a numeric appointment ID in the valid range."); }
-                            catch (ArgumentException error) { Console.WriteLine(error.Message + " Try again."); }
-                        }
-                    });
+                    RunAction(() => ShowPatients(patientService));
                     break;
                 case "10":
+                    RunAction(() => CalendarExportConsole.Export(exportService));
+                    break;
+                case "11":
+                    Console.WriteLine("\n--- User accounts ---\n");
                     foreach (var account in authentication.ListUsers())
-                        Console.WriteLine($"ID: {account.Id} | {account.FullName} | {DisplayRole(account.Role)}");
+                        Console.WriteLine($"  ID: {account.Id}  |  {account.FullName}  |  {DisplayRole(account.Role)}");
                     break;
                 default:
                     Console.WriteLine("Choose an option shown for your role.");
@@ -282,23 +274,21 @@ public class Program
 
     private static void PrintRoleMenu(UserRole role)
     {
-        Console.WriteLine($"\n{DisplayRole(role)} menu");
+        Console.WriteLine($"\n--- {DisplayRole(role)} menu ---\n");
         if (role == UserRole.Patient)
         {
-            Console.WriteLine("1. Book an appointment for myself\n2. Search for availability\n3. View my appointments\n4. Export my appointments to iCalendar\n5. View my patient information\n0. Log out");
+            Console.WriteLine("  1. Book an appointment for myself\n  2. Search for availability\n  3. Reschedule an appointment\n  4. View my appointments\n  5. Export my appointments to iCalendar\n  6. View my patient information\n  0. Log out\n");
             Console.Write("Choose an option: ");
             return;
         }
         if (role == UserRole.Doctor)
         {
-            Console.WriteLine("1. View my availabilities\n2. View my appointments\n3. Finalize an appointment\n4. Export my calendar\n0. Log out");
-            Console.WriteLine("**Ask the admin staff if you would like to add/remove availabilities.**");
+            Console.WriteLine("  1. View my appointments\n  2. Finalize an appointment\n  3. View my availabilities\n  4. Export my calendar\n  0. Log out\n");
+            Console.WriteLine("Ask clinic staff to add or remove availabilities.\n");
             Console.Write("Choose an option: ");
             return;
         }
-        Console.WriteLine("1. Book an appointment\n2. Search for availability\n3. Create availability\n4. Import availability from CSV");
-        Console.WriteLine("5. Export availability to CSV\n6. Register a patient\n7. Find or list patients\n8. Export appointments to iCalendar");
-        Console.WriteLine("9. Cancel an appointment\n10. List user accounts\n0. Log out");
+        Console.WriteLine("  1. Book an appointment\n  2. Search for availability\n  3. Cancel an appointment\n  4. Reschedule an appointment\n  5. Create availability\n  6. Import availability from CSV\n  7. Export availability to CSV\n  8. Register a patient\n  9. Find or list patients\n  10. Export appointments to iCalendar\n  11. List user accounts\n  0. Log out\n");
         Console.Write("Choose an option: ");
     }
 
@@ -316,15 +306,15 @@ public class Program
             return;
         }
 
-        Console.WriteLine("Your booked appointments:");
+        Console.WriteLine("\n--- Your booked appointments ---\n");
         foreach (var appointment in booked)
         {
             var professional = availability.FindProfessionalById(appointment.ProfessionalId);
             string with = professional is null
                 ? $"Professional ID {appointment.ProfessionalId}"
                 : $"{professional.Title} {professional.FirstName} {professional.LastName}";
-            Console.WriteLine($"Appointment ID: {appointment.Id} | With: {with} | " +
-                $"{appointment.DateTime:yyyy-MM-dd HH:mm} - {appointment.End:HH:mm} | " +
+            Console.WriteLine($"  ID: {appointment.Id}  |  With: {with}  |  " +
+                $"{appointment.DateTime:yyyy-MM-dd HH:mm} - {appointment.End:HH:mm}  |  " +
                 $"{(appointment.Method == BookingMethod.ByPhone ? "By phone" : "In person")}");
         }
     }
@@ -335,12 +325,31 @@ public class Program
             throw new InvalidOperationException("This account is not linked to a patient record.");
         Patient patient = patients.FindById(patientId)
             ?? throw new InvalidOperationException("The linked patient record could not be found.");
-        Console.WriteLine($"Patient ID: {patient.Id}");
-        Console.WriteLine($"Name: {patient.FirstName} {patient.LastName}");
-        Console.WriteLine($"Date of birth: {patient.DateOfBirth:yyyy-MM-dd}");
-        Console.WriteLine($"Phone number: {patient.PhoneNumber}");
-        Console.WriteLine($"RAMQ number: {patient.RamqNumber ?? "Not provided"}");
-        Console.WriteLine($"Private insurance number: {patient.InsuranceNumber ?? "Not provided"}");
+        Console.WriteLine("\n--- Patient information ---\n");
+        Console.WriteLine($"  Patient ID:                 {patient.Id}");
+        Console.WriteLine($"  Name:                       {patient.FirstName} {patient.LastName}");
+        Console.WriteLine($"  Date of birth:              {patient.DateOfBirth:yyyy-MM-dd}");
+        Console.WriteLine($"  Phone number:               {patient.PhoneNumber}");
+        Console.WriteLine($"  RAMQ number:                {patient.RamqNumber ?? "Not provided"}");
+        Console.WriteLine($"  Private insurance number:   {patient.InsuranceNumber ?? "Not provided"}\n");
+    }
+
+    private static void CancelAppointment(AppointmentService appointments)
+    {
+        Console.WriteLine("\n--- Cancel an appointment ---\n");
+        while (true)
+        {
+            try
+            {
+                int id = int.Parse(ReadRequired("Appointment ID to cancel: "));
+                appointments.CancelAppointment(id);
+                Console.WriteLine($"\nAppointment {id} cancelled.\n");
+                return;
+            }
+            catch (FormatException) { Console.WriteLine("Enter a numeric appointment ID.\n"); }
+            catch (OverflowException) { Console.WriteLine("Enter a numeric appointment ID in the valid range.\n"); }
+            catch (ArgumentException error) { Console.WriteLine(error.Message + " Try again.\n"); }
+        }
     }
 
     private static void ShowDoctorAvailabilities(AvailabilityService availability, UserAccount user)
@@ -357,14 +366,14 @@ public class Program
 
         string name = professional is null ? user.FullName :
             $"{professional.Title} {professional.FirstName} {professional.LastName}";
-        Console.WriteLine($"Your upcoming availabilities ({name}):");
+        Console.WriteLine($"\n--- Your upcoming availabilities ({name}) ---\n");
         bool found = false;
         foreach (DateTime date in slots.Select(slot => slot.Start.Date).Distinct().OrderBy(date => date))
         {
             var availableStarts = availability.SearchAvailability(professionalId, date).ToHashSet();
             foreach (var slot in slots.Where(slot => slot.Start.Date == date && availableStarts.Contains(slot.Start)))
             {
-                Console.WriteLine($"{slot.Start:yyyy-MM-dd HH:mm} - {slot.End:HH:mm}");
+                Console.WriteLine($"  {slot.Start:yyyy-MM-dd HH:mm} - {slot.End:HH:mm}");
                 found = true;
             }
         }
@@ -386,10 +395,10 @@ public class Program
         var professional = availability.FindProfessionalById(professionalId);
         string doctorName = professional is null ? user.FullName :
             $"{professional.Title} {professional.FirstName} {professional.LastName}";
-        Console.WriteLine($"Booked appointments for {doctorName}:");
+        Console.WriteLine($"\n--- Booked appointments for {doctorName} ---\n");
         foreach (var appointment in booked)
-            Console.WriteLine($"Appointment ID: {appointment.Id} | Patient: {appointment.Patient.Name} | " +
-                $"{appointment.DateTime:yyyy-MM-dd HH:mm} - {appointment.End:HH:mm} | " +
+            Console.WriteLine($"  ID: {appointment.Id}  |  Patient: {appointment.Patient.Name}  |  " +
+                $"{appointment.DateTime:yyyy-MM-dd HH:mm} - {appointment.End:HH:mm}  |  " +
                 $"{(appointment.Method == BookingMethod.ByPhone ? "By phone" : "In person")}");
     }
 
@@ -404,8 +413,9 @@ public class Program
             Console.WriteLine("No doctors found with that name.");
             return;
         }
+        Console.WriteLine("\nSelect a professional:\n");
         for (int i = 0; i < doctors.Length; i++)
-            Console.WriteLine($"{i + 1}. {doctors[i].FirstName} {doctors[i].LastName} ({doctors[i].Specialty}) - ID: {doctors[i].Id}");
+            Console.WriteLine($"  {i + 1}. {doctors[i].FirstName} {doctors[i].LastName}  |  {doctors[i].Specialty}  |  ID: {doctors[i].Id}");
         int choice = 1;
         if (doctors.Length > 1)
             while (!int.TryParse(ReadRequired("Choose a doctor (option number): "), out choice) || choice < 1 || choice > doctors.Length)
@@ -422,8 +432,8 @@ public class Program
                 return;
             }
             foreach (var appointment in appointments)
-                Console.WriteLine($"ID: {appointment.Id} | {appointment.Patient.Name} | {appointment.DateTime:yyyy-MM-dd HH:mm} - {appointment.End:HH:mm} | {appointment.Status}");
-            Console.Write("Appointment ID to finalize (blank to list again, 0 to return): ");
+                Console.WriteLine($"  ID: {appointment.Id}  |  {appointment.Patient.Name}  |  {appointment.DateTime:yyyy-MM-dd HH:mm} - {appointment.End:HH:mm}  |  {appointment.Status}");
+            Console.Write("\nAppointment ID to finalize (blank to list again, 0 to return): ");
             string? input = Console.ReadLine();
             if (input is null || input.Trim() == "0") return;
             if (string.IsNullOrWhiteSpace(input)) continue;
@@ -441,7 +451,7 @@ public class Program
             string? notes = Console.ReadLine();
             if (notes is null) return;
             service.FinalizeAppointment(appointmentId, notes);
-            Console.WriteLine($"Appointment {appointmentId} finalized and marked Completed.");
+            Console.WriteLine($"\nAppointment {appointmentId} finalized and marked Completed.\n");
             return;
         }
     }
@@ -520,6 +530,7 @@ public class Program
 
     private static void ChooseAvailabilityType(AvailabilityService service)
     {
+        Console.WriteLine("\n--- Create availability ---\n");
         while (true)
         {
             string choice = ReadRequired("Availability type (1 = individual slot, 2 = repeating schedule): ");
@@ -531,6 +542,7 @@ public class Program
 
     private static void MakeAvailability(AvailabilityService service)
     {
+        Console.WriteLine("\n--- Create a repeating schedule ---\n");
         int professionalId;
         while (!int.TryParse(ReadRequired("Professional ID: "), out professionalId) || professionalId <= 0)
             Console.WriteLine("Enter a positive numeric professional ID.");
@@ -561,13 +573,15 @@ public class Program
             Console.WriteLine("Enter a positive whole number of minutes.");
         var slots = service.CreateRepeatingAvailability(professionalId, startDate, endDate,
             days, startTime, endTime, TimeSpan.FromMinutes(minutes));
-        Console.WriteLine($"Created {slots.Count} availability slots.");
+        Console.WriteLine($"\nCreated {slots.Count} availability slots:\n");
         foreach (var slot in slots)
-            Console.WriteLine($"{slot.Start:yyyy-MM-dd HH:mm} - {slot.End:HH:mm}");
+            Console.WriteLine($"  {slot.Start:yyyy-MM-dd HH:mm} - {slot.End:HH:mm}");
+        Console.WriteLine();
     }
 
     private static void CreateAvailability(AvailabilityService service)
     {
+        Console.WriteLine("\n--- Create an availability slot ---\n");
         string firstName = ReadRequired("Professional first name: ");
         string lastName = ReadRequired("Professional last name: ");
         string title = ReadRequired("Title: ");
@@ -576,21 +590,21 @@ public class Program
         TimeSpan start = ReadTime("Start time");
         TimeSpan end = ReadTime("End time");
         service.ImportAvailability(firstName, lastName, title, specialty, date.Add(start), date.Add(end));
-        Console.WriteLine("Availability created.");
+        Console.WriteLine("\nAvailability created.\n");
     }
 
     private static void ShowAllAvailability(AvailabilityService service)
     {
         if (!HasAvailability(service)) return;
 
-        Console.WriteLine("\nFuture availability by professional:");
+        Console.WriteLine("\n--- Future availability by professional ---\n");
         foreach (var group in service.GetAllAvailabilities()
             .GroupBy(item => item.Slot.ProfessionalId).OrderBy(group => group.Key))
         {
             var professional = group.First().Professional;
             Console.WriteLine(professional is null
-                ? $"\nProfessional ID: {group.Key}"
-                : $"\n{professional.Title} {professional.FirstName} {professional.LastName} ({professional.Specialty}) — ID: {group.Key}");
+                ? $"\n  Professional ID: {group.Key}"
+                : $"\n  {professional.Title} {professional.FirstName} {professional.LastName} ({professional.Specialty}) — ID: {group.Key}");
 
             bool found = false;
             foreach (var date in group.Select(item => item.Slot.Start.Date).Distinct().OrderBy(date => date))
@@ -604,11 +618,13 @@ public class Program
                 }
             }
             if (!found) Console.WriteLine("  No future available slots.");
+            Console.WriteLine();
         }
     }
 
     private static void RegisterPatient(PatientService patients)
     {
+        Console.WriteLine("\n--- Register a patient ---\n");
         string firstName = ReadRequired("First name: ");
         string lastName = ReadRequired("Last name: ");
         DateTime dateOfBirth = ReadDate("Date of birth");
@@ -617,30 +633,49 @@ public class Program
         string? insuranceNumber = ReadOptional("Private insurance number (optional): ");
         var patient = patients.RegisterPatient(new PatientRegistrationData(firstName, lastName,
             dateOfBirth, phone, ramq, insuranceNumber));
-        Console.WriteLine($"Registered {patient.Name}. Patient ID: {patient.Id}.");
+        Console.WriteLine($"\nPatient registered.\nName: {patient.Name}\nPatient ID: {patient.Id}\n");
     }
 
     private static void ShowPatients(PatientService patients)
     {
+        Console.WriteLine("\n--- Find or list patients ---\n");
         Console.Write("Search patient name (leave blank to list all): ");
         string? search = Console.ReadLine();
         if (search is null) throw new OperationCanceledException();
         var matches = patients.SearchByName(search);
-        if (matches.Count == 0) Console.WriteLine("No matching registered patients.");
+        if (matches.Count == 0) Console.WriteLine("\nNo matching registered patients.\n");
+        else Console.WriteLine("\n--- Matching patients ---\n");
         foreach (var patient in matches)
-            Console.WriteLine($"{patient.Id}. {patient.Name}");
+            Console.WriteLine($"  ID: {patient.Id}  |  {patient.Name}");
     }
 
     private static void BookAppointment(AvailabilityService availability,
         AppointmentService appointments, PatientService patients, UserAccount? patientAccount = null)
     {
+        Console.WriteLine("\n--- Book an appointment ---\n");
         if (!HasAvailability(availability)) return;
+        Patient? patient = SelectPatient(patients, patientAccount);
+        if (patient is null) return;
+        if (!TrySelectAvailableSlot(availability, out int professionalId, out DateTime requestedTime)) return;
+        BookingMethod method = ReadBookingMethod();
+        Console.Write("Referral type (blank if none): ");
+        string referralType = Console.ReadLine()?.Trim() ?? throw new OperationCanceledException();
+        var appointment = appointments.BookAppointment(patient, professionalId, requestedTime, method, referralType);
+        Console.WriteLine($"\nAppointment booked.\nAppointment ID: {appointment.Id}\nPatient: {appointment.Patient.Name}\nTime: {appointment.DateTime:yyyy-MM-dd HH:mm}\n");
+    }
 
+    private static bool TrySelectAvailableSlot(AvailabilityService availability,
+        out int professionalId, out DateTime requestedTime)
+    {
+        professionalId = 0;
+        requestedTime = default;
+        Console.WriteLine("\n--- Choose a replacement appointment ---\n");
         var professionals = availability.GetAllAvailabilities()
             .GroupBy(item => item.Slot.ProfessionalId)
             .OrderBy(group => group.Key)
             .Select(group => (Id: group.Key, Professional: group.First().Professional))
             .ToList();
+        Console.WriteLine("Available professionals:\n");
         for (int i = 0; i < professionals.Count; i++)
         {
             var (id, professional) = professionals[i];
@@ -648,13 +683,14 @@ public class Program
                 ? $"{i + 1}. Professional ID: {id}"
                 : $"{i + 1}. {professional.Title} {professional.FirstName} {professional.LastName} ({professional.Specialty}) - ID: {id}");
         }
+        Console.WriteLine();
         int professionalOption;
         while (!int.TryParse(ReadRequired("Choose a professional (option number): "), out professionalOption) ||
                professionalOption < 1 || professionalOption > professionals.Count)
             Console.WriteLine("Enter one of the listed option numbers.");
-        int professionalId = professionals[professionalOption - 1].Id;
+        professionalId = professionals[professionalOption - 1].Id;
         var professionalSlots = availability.GetAvailabilitiesForProfessional(professionalId);
-        Console.WriteLine("This professional's upcoming available slots:");
+        Console.WriteLine("\nUpcoming available slots for this professional:\n");
         bool hasUpcomingSlot = false;
         foreach (DateTime availableDate in professionalSlots.Select(slot => slot.Start.Date)
             .Distinct().OrderBy(date => date))
@@ -663,62 +699,72 @@ public class Program
             foreach (var slot in professionalSlots.Where(slot => slot.Start.Date == availableDate &&
                          availableStarts.Contains(slot.Start)))
             {
-                Console.WriteLine($"  {slot.Start:yyyy-MM-dd HH:mm} - {slot.End:HH:mm}");
+            Console.WriteLine($"  {slot.Start:yyyy-MM-dd HH:mm} - {slot.End:HH:mm}");
                 hasUpcomingSlot = true;
             }
         }
         if (!hasUpcomingSlot)
         {
             Console.WriteLine("This professional has no upcoming available slots.");
-            return;
+            return false;
         }
+        Console.WriteLine();
         DateTime date = ReadDate();
         var slots = availability.SearchAvailability(professionalId, date);
         if (slots.Count == 0)
         {
             Console.WriteLine("No available slots for this professional on this date. Try another date, create availability using option 3, or import from CSV using option 4.");
-            return;
+            return false;
         }
+        Console.WriteLine("\nAvailable times on the selected date:\n");
         for (int i = 0; i < slots.Count; i++)
         {
             var slot = availability.State.Availabilities.Single(a =>
-                a.ProfessionalId == professionalId && a.Start == slots[i]);
+                a.ProfessionalId == professionals[professionalOption - 1].Id && a.Start == slots[i]);
             Console.WriteLine($"{i + 1}. {slot.Start:HH:mm} - {slot.End:HH:mm}");
         }
         int selection;
-        while (!int.TryParse(ReadRequired("Slot number: "), out selection) || selection < 1 || selection > slots.Count)
+        while (!int.TryParse(ReadRequired("\nChoose a new appointment slot number: "), out selection) || selection < 1 || selection > slots.Count)
             Console.WriteLine("Enter one of the listed slot numbers.");
-        Patient? patient = patientAccount?.PatientId is int patientIdForAccount
-            ? patients.FindById(patientIdForAccount)
-            : null;
-        if (patientAccount is not null && patient is null)
+        requestedTime = slots[selection - 1];
+        return true;
+    }
+
+    private static Patient? SelectPatient(PatientService patients, UserAccount? patientAccount = null)
+    {
+        if (patientAccount?.PatientId is int linkedPatientId)
+            return patients.FindById(linkedPatientId)
+                ?? throw new InvalidOperationException("This patient account is not linked to a patient record.");
+        if (patientAccount is not null)
             throw new InvalidOperationException("This patient account is not linked to a patient record.");
-        if (patientAccount is null)
+
+        var registeredPatients = patients.SearchByName("");
+        if (registeredPatients.Count == 0)
         {
-            var registeredPatients = patients.SearchByName("");
-            if (registeredPatients.Count == 0)
-            {
-                Console.WriteLine("There are no registered patients yet. Return to the menu and choose 'Register a patient' first.");
-                return;
-            }
-            Console.WriteLine("Select a patient by entering the Patient ID shown below:");
-            foreach (var registeredPatient in registeredPatients)
-                Console.WriteLine($"Patient ID: {registeredPatient.Id} | {registeredPatient.Name}");
-            Console.WriteLine("Enter 0 to cancel booking and return to the menu.");
-            while (patient is null)
-            {
-                Console.Write("Patient ID (or 0 to return): ");
-                string? input = Console.ReadLine()?.Trim();
-                if (input is null || input == "0") return;
-                if (!int.TryParse(input, out int patientId) || patientId <= 0)
-                {
-                    Console.WriteLine("Enter one of the Patient IDs listed above, or 0 to return.");
-                    continue;
-                }
-                patient = patients.FindById(patientId);
-                if (patient is null) Console.WriteLine("That ID is not in the registered patient list. Enter a listed Patient ID, or 0 to return.");
-            }
+            Console.WriteLine("There are no registered patients yet. Return to the menu and choose 'Register a patient' first.");
+            return null;
         }
+        Console.WriteLine("\nSelect a patient by entering the Patient ID shown below:\n");
+        foreach (var registeredPatient in registeredPatients)
+            Console.WriteLine($"Patient ID: {registeredPatient.Id} | {registeredPatient.Name}");
+        Console.WriteLine("\nEnter 0 to return to the menu.\n");
+        while (true)
+        {
+            string? input = Console.ReadLine()?.Trim();
+            if (input is null || input == "0") return null;
+            if (!int.TryParse(input, out int patientId) || patientId <= 0)
+            {
+                Console.WriteLine("Enter one of the Patient IDs listed above, or 0 to return.");
+                continue;
+            }
+            Patient? patient = patients.FindById(patientId);
+            if (patient is not null) return patient;
+            Console.WriteLine("That ID is not in the registered patient list. Enter a listed Patient ID, or 0 to return.");
+        }
+    }
+
+    private static BookingMethod ReadBookingMethod()
+    {
         string method;
         while (true)
         {
@@ -726,11 +772,58 @@ public class Program
             if (method == "1" || method == "2") break;
             Console.WriteLine("Select 1 or 2.");
         }
-        Console.Write("Referral type (blank if none): ");
-        string referralType = Console.ReadLine()?.Trim() ?? throw new OperationCanceledException();
-        var appointment = appointments.BookAppointment(
-            patient ?? throw new InvalidOperationException("Select a registered patient."), professionalId, slots[selection - 1],
-            method == "1" ? BookingMethod.InClinic : BookingMethod.ByPhone, referralType);
-        Console.WriteLine($"Appointment {appointment.Id} booked for {appointment.Patient.Name} at {appointment.DateTime:yyyy-MM-dd HH:mm}.");
+        return method == "1" ? BookingMethod.InClinic : BookingMethod.ByPhone;
+    }
+
+    private static void ReschedulePatientAppointment(AvailabilityService availability,
+        AppointmentService appointments, UserAccount user)
+    {
+        if (user.PatientId is not int patientId)
+            throw new InvalidOperationException("This account is not linked to a patient record.");
+        var current = SelectBookedAppointment(appointments.GetAppointmentsForPatient(patientId), "your");
+        if (current is null || !TrySelectAvailableSlot(availability, out int professionalId, out DateTime newTime)) return;
+        var replacement = appointments.RescheduleAppointment(current.Id, professionalId, newTime);
+        Console.WriteLine($"\nAppointment {current.Id} was cancelled and replaced.\nNew appointment ID: {replacement.Id}\nNew time: {replacement.DateTime:yyyy-MM-dd HH:mm}\n");
+    }
+
+    private static void RescheduleAdminAppointment(AvailabilityService availability,
+        AppointmentService appointments, PatientService patients)
+    {
+        Console.WriteLine("\n--- Reschedule a patient's appointment ---\n");
+        Console.WriteLine("First, select the patient whose appointment you want to reschedule.\n");
+        Patient? patient = SelectPatient(patients);
+        if (patient is null) return;
+        Console.WriteLine($"\nSelected patient: {patient.Name}\n");
+        var current = SelectBookedAppointment(appointments.GetAppointmentsForPatient(patient.Id), patient.Name + "'s");
+        if (current is null || !TrySelectAvailableSlot(availability, out int professionalId, out DateTime newTime)) return;
+        var replacement = appointments.RescheduleAppointment(current.Id, professionalId, newTime);
+        Console.WriteLine($"\nAppointment {current.Id} was cancelled and replaced.\nNew appointment ID: {replacement.Id}\nNew time: {replacement.DateTime:yyyy-MM-dd HH:mm}\n");
+    }
+
+    private static Appointment? SelectBookedAppointment(Appointment[] appointments, string owner)
+    {
+        var booked = appointments.Where(a => a.Status == AppointmentStatus.Booked)
+            .OrderBy(a => a.DateTime).ToArray();
+        if (booked.Length == 0)
+        {
+            Console.WriteLine($"There are no booked appointments for {owner} patient record.");
+            return null;
+        }
+        Console.WriteLine("\n--- Select the appointment to reschedule ---\n");
+        Console.WriteLine("Enter the appointment ID to cancel and replace with a new appointment:\n");
+        foreach (var appointment in booked)
+            Console.WriteLine($"  Appointment ID: {appointment.Id}  |  {appointment.DateTime:yyyy-MM-dd HH:mm} - {appointment.End:HH:mm}  |  Professional ID: {appointment.ProfessionalId}");
+        while (true)
+        {
+            Console.Write("\nAppointment ID to cancel (0 to return): ");
+            string? input = Console.ReadLine()?.Trim();
+            if (input is null || input == "0") return null;
+            if (int.TryParse(input, out int id))
+            {
+                var selected = booked.FirstOrDefault(a => a.Id == id);
+                if (selected is not null) return selected;
+            }
+            Console.WriteLine("Enter one of the listed appointment IDs, or 0 to return.");
+        }
     }
 }

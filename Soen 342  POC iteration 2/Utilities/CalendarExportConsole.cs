@@ -25,9 +25,10 @@ public static class CalendarExportConsole
 
     private static void Export(AppointmentExportService service, AppointmentExportFilter? presetFilter)
     {
+        Console.WriteLine("\n--- Export appointments to iCalendar ---\n");
         AppointmentExportFilter? filter = presetFilter;
         if (filter is null)
-            Console.WriteLine("Export appointments by: 1. Professional  2. Patient  3. Referral type");
+            Console.WriteLine("Export appointments by:\n\n  1. Professional\n  2. Patient\n  3. Referral type\n");
         while (filter is null)
         {
             string selection = Read("Selection (1, 2, or 3): ");
@@ -72,10 +73,11 @@ public static class CalendarExportConsole
             }
             catch (FormatException) { Console.WriteLine("Enter the date as yyyy-MM-dd, or leave it blank for today."); }
         }
+        Console.WriteLine("\nPreparing calendar export...\n");
         var result = service.Export(filter, startDate);
         if (result.AppointmentCount == 0)
         {
-            Console.WriteLine("No matching booked appointments. No file created.");
+            Console.WriteLine("No matching booked appointments. No file created.\n");
             return;
         }
 
@@ -97,11 +99,11 @@ public static class CalendarExportConsole
             using var stream = new FileStream(path, overwrite ? FileMode.Create : FileMode.CreateNew, FileAccess.Write);
             using var writer = new StreamWriter(stream, new UTF8Encoding(false));
             writer.Write(result.Content);
-            Console.WriteLine($"Exported {result.AppointmentCount} appointment(s) to {Path.GetFullPath(path)}.");
+            Console.WriteLine($"\nCalendar export complete.\nAppointments: {result.AppointmentCount}\nFile: {Path.GetFullPath(path)}\n");
         }
         catch (Exception error) when (error is IOException || error is UnauthorizedAccessException || error is NotSupportedException)
         {
-            Console.WriteLine($"Could not export calendar: {error.Message}");
+            Console.WriteLine($"\nCould not export calendar: {error.Message}\n");
         }
     }
 

@@ -8,6 +8,7 @@ public static class CsvImport
 {
     public static void importFromCSV(AvailabilityService service)
     {
+        Console.WriteLine("\n--- Import availability from CSV ---\n");
         using StreamReader? sourceFile = Open();
         if (sourceFile is null) return;
         int imported = 0, skipped = 0;
@@ -45,7 +46,7 @@ public static class CsvImport
                     error is InvalidOperationException || error is MalformedLineException)
                 {
                     skipped++;
-                    Console.WriteLine($"Skipped line {line}: {error.Message}");
+                    Console.WriteLine($"  Skipped line {line}: {error.Message}");
                 }
             }
         }
@@ -53,11 +54,12 @@ public static class CsvImport
         {
             Console.WriteLine($"Could not finish reading CSV: {error.Message}");
         }
-        Console.WriteLine($"Imported {imported} availabilities; skipped {skipped} rows.");
+        Console.WriteLine($"\nCSV import complete.\nImported rows: {imported}\nSkipped rows: {skipped}\n");
     }
 
     public static StreamReader? Open()
     {
+        Console.WriteLine("\nSelect a CSV file to import.\n");
         while (true)
         {
             Console.Write("Enter the CSV file name from Data (or a full path): ");

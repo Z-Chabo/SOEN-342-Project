@@ -8,6 +8,7 @@ public static class CsvExport
 {
     public static void exportToCSV(AvailabilityService service)
     {
+        Console.WriteLine("\n--- Export availability to CSV ---\n");
         while (true)
         {
             Console.Write("Enter the destination CSV file name (or full path): ");
@@ -55,13 +56,13 @@ public static class CsvExport
                         writer.WriteLine(string.Join(",", fields.Select(EscapeField)));
                     }
                 }
-                Console.WriteLine($"Exported {availabilities.Count} availabilities to {Path.GetFullPath(path)}.");
+                Console.WriteLine($"\nCSV export complete.\nAvailabilities: {availabilities.Count}\nFile: {Path.GetFullPath(path)}\n");
                 return;
             }
             catch (Exception error) when (error is IOException || error is UnauthorizedAccessException ||
                 error is ArgumentException || error is NotSupportedException)
             {
-                Console.WriteLine($"Could not export CSV: {error.Message}");
+                Console.WriteLine($"\nCould not export CSV: {error.Message}\n");
             }
         }
     }
