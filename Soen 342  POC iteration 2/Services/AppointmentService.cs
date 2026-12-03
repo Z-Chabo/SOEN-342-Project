@@ -86,6 +86,36 @@ public class AppointmentService
                 .OrderBy(a => a.DateTime).ThenBy(a => a.Id).ToArray();
     }
 
+    public Appointment RescheduleAppointment(int appointmentId, int professionalId, DateTime requestedTime)
+    {
+        if (appointmentId <= 0) throw new ArgumentOutOfRangeException(nameof(appointmentId));
+        if (professionalId <= 0) throw new ArgumentOutOfRangeException(nameof(professionalId));
+        lock (state.Sync)
+        {
+            var current = state.Appointments.Find(a => a.Id == appointmentId)
+                ?? throw new ArgumentException("Appointment was not found.", nameof(appointmentId));
+            if (current.Status != AppointmentStatus.Booked)
+                throw new InvalidOperationException("Only booked appointments can be rescheduled.");
+
+            // Book the replacement first, preserving the original if booking fails.
+            Appointment replacement = BookAppointment(current.Patient, professionalId,
+                requestedTime, current.Method, current.ReferralType);
+            current.Status = AppointmentStatus.Cancelled;
+            try
+            {
+                if (mapper is not null) mapper.Save(current);
+            }
+            catch
+            {
+                current.Status = AppointmentStatus.Booked;
+                replacement.Status = AppointmentStatus.Cancelled;
+                if (mapper is not null) mapper.Save(replacement);
+                throw;
+            }
+            return replacement;
+        }
+    }
+
     public void FinalizeAppointment(int appointmentId, string? notes = null)
     {
         if (appointmentId <= 0) throw new ArgumentOutOfRangeException(nameof(appointmentId));
