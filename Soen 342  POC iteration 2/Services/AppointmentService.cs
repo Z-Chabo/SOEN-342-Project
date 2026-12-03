@@ -78,6 +78,14 @@ public class AppointmentService
                 .OrderBy(a => a.DateTime).ThenBy(a => a.Id).ToArray();
     }
 
+    public Appointment[] GetAppointmentsForPatient(int patientId)
+    {
+        if (patientId <= 0) throw new ArgumentOutOfRangeException(nameof(patientId));
+        lock (state.Sync)
+            return state.Appointments.Where(a => a.Patient.Id == patientId)
+                .OrderBy(a => a.DateTime).ThenBy(a => a.Id).ToArray();
+    }
+
     public void FinalizeAppointment(int appointmentId, string? notes = null)
     {
         if (appointmentId <= 0) throw new ArgumentOutOfRangeException(nameof(appointmentId));

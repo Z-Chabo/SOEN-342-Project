@@ -5,6 +5,35 @@ CREATE TABLE IF NOT EXISTS Patients (
     Name TEXT NOT NULL CHECK (length(trim(Name)) > 0)
 );
 
+CREATE TABLE IF NOT EXISTS PatientDetails (
+    PatientId INTEGER PRIMARY KEY,
+    FirstName TEXT NOT NULL CHECK (length(trim(FirstName)) > 0),
+    LastName TEXT NOT NULL CHECK (length(trim(LastName)) > 0),
+    DateOfBirth TEXT NOT NULL,
+    PhoneNumber TEXT NOT NULL CHECK (length(trim(PhoneNumber)) > 0),
+    RamqNumber TEXT NULL,
+    InsuranceNumber TEXT NULL,
+    FOREIGN KEY (PatientId) REFERENCES Patients(Id) ON DELETE CASCADE
+);
+
+
+CREATE TABLE IF NOT EXISTS Users (
+    Id INTEGER PRIMARY KEY AUTOINCREMENT,
+    FullName TEXT NOT NULL CHECK (length(trim(FullName)) > 0),
+    Username TEXT NOT NULL COLLATE NOCASE UNIQUE CHECK (length(trim(Username)) > 0),
+    PasswordHash TEXT NOT NULL,
+    PasswordSalt TEXT NOT NULL,
+    Role TEXT NOT NULL CHECK (Role IN ('Doctor', 'ClinicStaff', 'Patient')),
+    PatientId INTEGER NULL,
+    ProfessionalId INTEGER NULL,
+    FOREIGN KEY (PatientId) REFERENCES Patients(Id),
+    FOREIGN KEY (ProfessionalId) REFERENCES MedicalProfessionals(Id)
+);
+
+CREATE INDEX IF NOT EXISTS IX_Users_Username ON Users (Username);
+CREATE UNIQUE INDEX IF NOT EXISTS UX_Users_PatientId
+    ON Users (PatientId) WHERE PatientId IS NOT NULL;
+
 CREATE TABLE IF NOT EXISTS MedicalProfessionals (
     Id INTEGER PRIMARY KEY AUTOINCREMENT,
     FirstName TEXT NOT NULL CHECK (length(trim(FirstName)) > 0),

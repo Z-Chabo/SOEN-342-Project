@@ -31,6 +31,13 @@ public class AvailabilityService
                 .OrderBy(p => p.LastName).ThenBy(p => p.FirstName).ThenBy(p => p.Id).ToArray();
     }
 
+    public MedicalProfessional? FindProfessionalById(int professionalId)
+    {
+        if (professionalId <= 0) throw new ArgumentOutOfRangeException(nameof(professionalId));
+        lock (State.Sync)
+            return State.Professionals.FirstOrDefault(p => p.Id == professionalId);
+    }
+
     public List<(Availability Slot, MedicalProfessional? Professional)> GetAllAvailabilities()
     {
         lock (State.Sync)
@@ -38,6 +45,14 @@ public class AvailabilityService
             return State.Availabilities.Select(slot =>
                 (slot, State.Professionals.FirstOrDefault(p => p.Id == slot.ProfessionalId))).ToList();
         }
+    }
+
+    public List<Availability> GetAvailabilitiesForProfessional(int professionalId)
+    {
+        if (professionalId <= 0) throw new ArgumentOutOfRangeException(nameof(professionalId));
+        lock (State.Sync)
+            return State.Availabilities.Where(slot => slot.ProfessionalId == professionalId)
+                .OrderBy(slot => slot.Start).ToList();
     }
 
     public Availability ImportAvailability(string firstName, string lastName, string title,

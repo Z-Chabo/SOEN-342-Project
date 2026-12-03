@@ -22,10 +22,43 @@ public class PatientService
 
         lock (state.Sync)
         {
+            if (mapper is not null)
+                throw new ArgumentException("First name, last name, date of birth, and phone number are required.", nameof(name));
             var patient = new Patient
             {
                 Id = mapper is null ? checked(state.Patients.Select(p => p.Id).DefaultIfEmpty().Max() + 1) : 0,
                 Name = name.Trim()
+            };
+            if (mapper is not null) patient = mapper.Save(patient);
+            state.Patients.Add(patient);
+            return patient;
+        }
+    }
+
+    public Patient RegisterPatient(PatientRegistrationData details)
+    {
+        ArgumentNullException.ThrowIfNull(details);
+        if (string.IsNullOrWhiteSpace(details.FirstName)) throw new ArgumentException("First name is required.", nameof(details));
+        if (string.IsNullOrWhiteSpace(details.LastName)) throw new ArgumentException("Last name is required.", nameof(details));
+        if (details.DateOfBirth.Date > DateTime.Today) throw new ArgumentException("Date of birth cannot be in the future.", nameof(details));
+        if (string.IsNullOrWhiteSpace(details.PhoneNumber)) throw new ArgumentException("Phone number is required.", nameof(details));
+        string first = details.FirstName.Trim();
+        string last = details.LastName.Trim();
+        lock (state.Sync)
+        {
+            if (!string.IsNullOrWhiteSpace(details.RamqNumber) && state.Patients.Any(p =>
+                    string.Equals(p.RamqNumber, details.RamqNumber.Trim(), StringComparison.OrdinalIgnoreCase)))
+                throw new ArgumentException("That RAMQ number is already registered.", nameof(details));
+            if (!string.IsNullOrWhiteSpace(details.InsuranceNumber) && state.Patients.Any(p =>
+                    string.Equals(p.InsuranceNumber, details.InsuranceNumber.Trim(), StringComparison.OrdinalIgnoreCase)))
+                throw new ArgumentException("That private insurance number is already registered.", nameof(details));
+            var patient = new Patient
+            {
+                Id = mapper is null ? checked(state.Patients.Select(p => p.Id).DefaultIfEmpty().Max() + 1) : 0,
+                Name = $"{first} {last}", FirstName = first, LastName = last,
+                DateOfBirth = details.DateOfBirth.Date, PhoneNumber = details.PhoneNumber.Trim(),
+                RamqNumber = string.IsNullOrWhiteSpace(details.RamqNumber) ? null : details.RamqNumber.Trim(),
+                InsuranceNumber = string.IsNullOrWhiteSpace(details.InsuranceNumber) ? null : details.InsuranceNumber.Trim()
             };
             if (mapper is not null) patient = mapper.Save(patient);
             state.Patients.Add(patient);
@@ -38,6 +71,22 @@ public class PatientService
         if (id <= 0) throw new ArgumentOutOfRangeException(nameof(id));
         lock (state.Sync)
             return state.Patients.SingleOrDefault(p => p.Id == id);
+    }
+
+    public Patient? FindByRamqNumber(string number)
+    {
+        if (string.IsNullOrWhiteSpace(number)) return null;
+        lock (state.Sync)
+            return state.Patients.SingleOrDefault(p => string.Equals(p.RamqNumber,
+                number.Trim(), StringComparison.OrdinalIgnoreCase));
+    }
+
+    public Patient? FindByInsuranceNumber(string number)
+    {
+        if (string.IsNullOrWhiteSpace(number)) return null;
+        lock (state.Sync)
+            return state.Patients.SingleOrDefault(p => string.Equals(p.InsuranceNumber,
+                number.Trim(), StringComparison.OrdinalIgnoreCase));
     }
 
     // An empty search lists all patients. Names are not unique identifiers.
