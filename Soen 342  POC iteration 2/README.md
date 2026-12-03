@@ -24,15 +24,17 @@ Then use `.tables` or query a table, for example `SELECT * FROM Availabilities;`
 
 ## Menu
 
-- **1:** Book an appointment in an available slot for a registered patient. The patient list shows IDs; enter a listed Patient ID, or enter `0` to cancel and return to the menu.
+- **1:** Book an appointment in an available slot for a registered patient.
 - **2:** List future, unbooked availability by professional.
-- **3:** Create an individual slot or a repeating weekly schedule.
-- **4:** Import availability from a CSV file.
-- **5:** Export availability to CSV.
-- **6:** Register a patient.
-- **7:** Search patients by name, or list all patients with a blank search.
-- **8:** Export booked appointments to an iCalendar `.ics` file.
-- **9:** Cancel an appointment; the cancelled record remains stored and its slot becomes available again.
+- **3:** Cancel an appointment; the cancelled record remains stored and its slot becomes available again.
+- **4:** Reschedule a booked appointment by selecting a patient, their appointment, and a replacement professional/date/time.
+- **5:** Create an individual slot or a repeating weekly schedule.
+- **6:** Import availability from a CSV file.
+- **7:** Export availability to CSV.
+- **8:** Register a patient.
+- **9:** Search patients by name, or list all patients with a blank search.
+- **10:** Export booked appointments to an iCalendar `.ics` file.
+- **11:** List user accounts.
 - **0:** Log out and return to the login/register screen.
 
 ## Accounts and roles
@@ -81,21 +83,20 @@ The application persists appointment details, but does not persist the calendar 
 
 ## iCalendar export
 
-Option 8 exports appointments selected by professional ID, patient ID, or referral type. By default, selection begins at the current clinic date; an optional start date is inclusive. Cancelled appointments are excluded. The generated event contains a generic title and start/end times, without patient names or referral text. The `.ics` file is a snapshot for manual import into a calendar application; this app does not synchronize with online calendars.
+Option 10 exports appointments selected by professional ID, patient ID, or referral type. By default, selection begins at the current clinic date; an optional start date is inclusive. Cancelled appointments are excluded. The generated event contains a generic title and start/end times, without patient names or referral text. The `.ics` file is a snapshot for manual import into a calendar application; this app does not synchronize with online calendars.
 
 ## Current scope
 
-The console application now has basic username/password login and role-specific menus for doctors, clinic staff, and patients. It does not implement appointment rescheduling, patient arrival recording, waitlist workflows, full referral management, or resource allocation. The appointment's referral field is only a text classification. Payments, invoices, prescriptions, and electronic transfers to RAMQ or pharmacies are excluded from this iteration's assignment scope.
+The console application now has basic username/password login and role-specific menus for doctors, clinic staff, and patients. Patient and clinic staff accounts can reschedule booked appointments. Patient arrival recording, waitlist workflows, full referral management, and resource allocation are not implemented. The appointment's referral field is only a text classification. Payments, invoices, prescriptions, and electronic transfers to RAMQ or pharmacies are excluded from this iteration's assignment scope.
 
 ## Appointment finalization service
 
-`AppointmentService.FinalizeAppointment(appointmentId, notes)` completes a booked
-appointment and saves optional free-text notes. Blank notes are stored as null.
+`AppointmentService.FinalizeAppointment` completes a booked appointment and saves
+separate optional fields for observations, diagnoses, treatment recommendations,
+follow-up requirements, and additional notes. Blank fields are stored as null.
 Cancelled or completed appointments cannot be finalized, and completed appointments
-cannot be cancelled. If saving fails, the in-memory status and notes are restored.
-Console option 10 asks for a doctor's name (partial, case-insensitive matches are
-accepted), lets you choose if multiple doctors match, and lists that doctor's booked
-appointments. Completed and cancelled appointments are excluded. Enter an appointment
-ID and optional notes, leave the ID blank to list again, or enter 0 to return. Notes are excluded from calendar exports.
-Startup automatically upgrades the original SQLite appointments table to support
-completed status and notes, preserving existing appointment records.
+cannot be cancelled. If saving fails, the in-memory status and consultation fields are
+restored. Doctor finalization lists that doctor's booked appointments; completed and
+cancelled appointments are excluded. Consultation fields and notes are not included in
+calendar exports. Startup automatically upgrades existing SQLite appointment tables
+with the consultation columns while preserving existing appointment data.

@@ -49,6 +49,16 @@ public sealed class DatabaseInitializer
         // Recreate indexes/triggers after dropping their legacy-table versions.
         command.CommandText = schema;
         command.ExecuteNonQuery();
+        var appointmentColumns = new System.Collections.Generic.HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        command.CommandText = "PRAGMA table_info(Appointments);";
+        using (SqliteDataReader reader = command.ExecuteReader())
+            while (reader.Read()) appointmentColumns.Add(reader.GetString(1));
+        foreach (string column in new[] { "Observations", "Diagnosis", "TreatmentRecommendations", "FollowUpRequirements" })
+        {
+            if (appointmentColumns.Contains(column)) continue;
+            command.CommandText = $"ALTER TABLE Appointments ADD COLUMN {column} TEXT NULL;";
+            command.ExecuteNonQuery();
+        }
         command.CommandText = "PRAGMA table_info(Users);";
         bool hasProfessionalId = false;
         using (SqliteDataReader reader = command.ExecuteReader())

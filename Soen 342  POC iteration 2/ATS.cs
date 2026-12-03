@@ -431,6 +431,7 @@ public class Program
                 Console.WriteLine("No appointments awaiting finalization for this doctor.");
                 return;
             }
+            Console.WriteLine("\n--- Appointments to finalize ---\n");
             foreach (var appointment in appointments)
                 Console.WriteLine($"  ID: {appointment.Id}  |  {appointment.Patient.Name}  |  {appointment.DateTime:yyyy-MM-dd HH:mm} - {appointment.End:HH:mm}  |  {appointment.Status}");
             Console.Write("\nAppointment ID to finalize (blank to list again, 0 to return): ");
@@ -447,13 +448,24 @@ public class Program
                 Console.WriteLine("Select a booked appointment from this doctor's list.");
                 continue;
             }
-            Console.Write("Additional notes (blank if none): ");
-            string? notes = Console.ReadLine();
-            if (notes is null) return;
-            service.FinalizeAppointment(appointmentId, notes);
-            Console.WriteLine($"\nAppointment {appointmentId} finalized and marked Completed.\n");
+            Console.WriteLine("\nEnter consultation details. Leave a field blank if it does not apply.\n");
+            string? observations = ReadConsultationField("Observations");
+            string? diagnosis = ReadConsultationField("Diagnoses");
+            string? treatment = ReadConsultationField("Treatment recommendations");
+            string? followUp = ReadConsultationField("Follow-up requirements");
+            string? notes = ReadConsultationField("Additional notes");
+            service.FinalizeAppointment(appointmentId, observations, diagnosis, treatment, followUp, notes);
+            Console.WriteLine($"\nAppointment {appointmentId} finalized and marked Completed.\nConsultation details were saved with the appointment.\n");
             return;
         }
+    }
+
+    private static string? ReadConsultationField(string label)
+    {
+        Console.Write($"{label}: ");
+        string? value = Console.ReadLine();
+        if (value is null) throw new OperationCanceledException();
+        return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
     }
 
     private static bool HasAvailability(AvailabilityService service)
