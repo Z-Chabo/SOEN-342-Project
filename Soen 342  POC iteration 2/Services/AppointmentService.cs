@@ -116,7 +116,12 @@ public class AppointmentService
         }
     }
 
-    public void FinalizeAppointment(int appointmentId, string? notes = null)
+    public void FinalizeAppointment(int appointmentId, string? notes = null) =>
+        FinalizeAppointment(appointmentId, null, null, null, null, notes);
+
+    public void FinalizeAppointment(int appointmentId, string? observations,
+        string? diagnosis, string? treatmentRecommendations,
+        string? followUpRequirements, string? additionalNotes)
     {
         if (appointmentId <= 0) throw new ArgumentOutOfRangeException(nameof(appointmentId));
         lock (state.Sync)
@@ -126,8 +131,14 @@ public class AppointmentService
             if (appointment.Status != AppointmentStatus.Booked)
                 throw new InvalidOperationException("Only booked appointments can be finalized.");
 
-            var previousNotes = appointment.AdditionalNotes;
-            appointment.AdditionalNotes = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim();
+            var previous = (appointment.Observations, appointment.Diagnosis,
+                appointment.TreatmentRecommendations, appointment.FollowUpRequirements,
+                appointment.AdditionalNotes);
+            appointment.Observations = Clean(observations);
+            appointment.Diagnosis = Clean(diagnosis);
+            appointment.TreatmentRecommendations = Clean(treatmentRecommendations);
+            appointment.FollowUpRequirements = Clean(followUpRequirements);
+            appointment.AdditionalNotes = Clean(additionalNotes);
             appointment.Status = AppointmentStatus.Completed;
             try
             {
@@ -135,12 +146,16 @@ public class AppointmentService
             }
             catch
             {
-                appointment.AdditionalNotes = previousNotes;
+                (appointment.Observations, appointment.Diagnosis,
+                    appointment.TreatmentRecommendations, appointment.FollowUpRequirements,
+                    appointment.AdditionalNotes) = previous;
                 appointment.Status = AppointmentStatus.Booked;
                 throw;
             }
         }
     }
+
+    private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
     public void CancelAppointment(int appointmentId)
     {

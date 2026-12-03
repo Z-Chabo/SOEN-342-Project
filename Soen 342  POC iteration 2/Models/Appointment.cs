@@ -11,5 +11,9 @@ public class Appointment
     public AppointmentStatus Status { get; internal set; } = AppointmentStatus.Booked;
     public string CalendarUid { get; init; } = Guid.NewGuid().ToString("N") + "@ats";
     public string? AdditionalNotes { get; internal set; }
+    public string? Observations { get; internal set; }
+    public string? Diagnosis { get; internal set; }
+    public string? TreatmentRecommendations { get; internal set; }
+    public string? FollowUpRequirements { get; internal set; }
     public BookingMethod Method { get; init; }
 }
