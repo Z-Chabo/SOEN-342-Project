@@ -70,3 +70,13 @@ Option 8 exports appointments selected by professional ID, patient ID, or referr
 ## Current scope
 
 The current console application does not implement authentication or role checks, appointment rescheduling, patient arrival recording, waitlist workflows, full referral management, or resource allocation. The appointment's referral field is only a text classification. Payments, invoices, prescriptions, and electronic transfers to RAMQ or pharmacies are excluded from this iteration's assignment scope.
+
+## Appointment finalization service
+
+`AppointmentService.FinalizeAppointment(appointmentId, notes)` completes a booked
+appointment and saves optional free-text notes. Blank notes are stored as null.
+Cancelled or completed appointments cannot be finalized, and completed appointments
+cannot be cancelled. If saving fails, the in-memory status and notes are restored.
+The console does not yet expose finalization. Notes are excluded from calendar exports.
+Startup automatically upgrades the original SQLite appointments table to support
+completed status and notes, preserving existing appointment records.

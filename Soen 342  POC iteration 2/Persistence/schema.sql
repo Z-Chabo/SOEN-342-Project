@@ -33,8 +33,9 @@ CREATE TABLE IF NOT EXISTS Appointments (
     Start TEXT NOT NULL,
     End TEXT NOT NULL,
     ReferralType TEXT NULL,
-    Status INTEGER NOT NULL DEFAULT 0 CHECK (Status IN (0, 1)),
+    Status INTEGER NOT NULL DEFAULT 0 CHECK (Status IN (0, 1, 2)),
     Method INTEGER NOT NULL,
+    AdditionalNotes TEXT NULL,
     FOREIGN KEY (PatientId) REFERENCES Patients(Id),
     FOREIGN KEY (ProfessionalId) REFERENCES MedicalProfessionals(Id),
     CHECK (julianday(End) > julianday(Start))
