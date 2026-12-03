@@ -24,7 +24,7 @@ Then use `.tables` or query a table, for example `SELECT * FROM Availabilities;`
 
 ## Menu
 
-- **1:** Book an appointment in an available slot for a registered patient.
+- **1:** Book an appointment in an available slot for a registered patient. The patient list shows IDs; enter a listed Patient ID, or enter `0` to cancel and return to the menu.
 - **2:** List future, unbooked availability by professional.
 - **3:** Create an individual slot or a repeating weekly schedule.
 - **4:** Import availability from a CSV file.
@@ -33,8 +33,23 @@ Then use `.tables` or query a table, for example `SELECT * FROM Availabilities;`
 - **7:** Search patients by name, or list all patients with a blank search.
 - **8:** Export booked appointments to an iCalendar `.ics` file.
 - **9:** Cancel an appointment; the cancelled record remains stored and its slot becomes available again.
-- **10:** Finalize a booked appointment with optional additional notes and mark it completed.
-- **0:** Exit.
+- **0:** Log out and return to the login/register screen.
+
+## Accounts and roles
+
+The current local SQLite database contains these starter accounts:
+
+| Full name | Username | Password | Role | User ID | Professional ID |
+| --- | --- | --- | --- | --- | --- |
+| Amélie Tremblay | `amelie.tremblay` | `12345` | Doctor | 1 | 1 |
+| Morgan Lee | `morgan.lee` | `12345` | Clinic staff | 2 | — |
+| Émilie Lavoie | `emilie.lavoie` | `12345` | Patient | 3 | — |
+
+Choose **Log in** or **Register** at startup. Registration asks for the role first, then role-specific information, a unique username, and a password. Doctor registration can link an existing Professional ID or create a new professional record with first name, last name, title, and specialty; that record's ID is stored on the doctor account. Patient registration asks whether they have a RAMQ number or a private insurance number, then requests only that number. A number matching an existing patient profile without an account links the new account to that profile. If that profile already has an account, registration is blocked. If the number has not been used, registration continues with a new patient profile. Passwords are stored as salted PBKDF2 hashes. These starter accounts are in the current local database; the application does not create them automatically. Clinic staff can list database accounts with their IDs, full names, and roles. Doctors can view only their linked professional record's upcoming availabilities, view their booked appointments, finalize an appointment for their professional record, and export that professional's calendar. Patients can search availability, book for themselves, view their booked appointments, export their own appointments to iCalendar, and view their linked patient information. Appointment listings identify appointment IDs, people, date/time, and booking method. Logging out returns to the login/register screen without closing the application.
+
+Creating a new patient profile requires first name, last name, date of birth, and phone number. RAMQ and private insurance numbers are optional separate fields; neither requires a provider or policy detail. They are stored in `PatientDetails`, linked to the unique patient ID in `Patients`. Existing patient rows are preserved by the schema update, including migration of older private policy values into the single private insurance number field. The current local database has fictional demonstration details for existing patient records; values prefixed with `DEMO` are not real insurance information. A patient record can be linked to at most one login account, and RAMQ and private insurance numbers must each be unique. An unused number can be entered for a new profile; an existing number can only claim its matching profile if it has no account yet.
+
+To demonstrate claiming an unlinked sample patient record, register as a patient and use RAMQ `DEMO-RAMQ-0001` or `DEMO-RAMQ-0004`. These values refer to fictional sample data only.
 
 Date prompts accept `yyyy-M-d` or `yyyy-MM-dd`, such as `2030-7-5`. Time prompts use 12-hour time with AM/PM, such as `5:30 PM`.
 
@@ -70,7 +85,7 @@ Option 8 exports appointments selected by professional ID, patient ID, or referr
 
 ## Current scope
 
-The current console application does not implement authentication or role checks, appointment rescheduling, patient arrival recording, waitlist workflows, full referral management, or resource allocation. The appointment's referral field is only a text classification. Payments, invoices, prescriptions, and electronic transfers to RAMQ or pharmacies are excluded from this iteration's assignment scope.
+The console application now has basic username/password login and role-specific menus for doctors, clinic staff, and patients. It does not implement appointment rescheduling, patient arrival recording, waitlist workflows, full referral management, or resource allocation. The appointment's referral field is only a text classification. Payments, invoices, prescriptions, and electronic transfers to RAMQ or pharmacies are excluded from this iteration's assignment scope.
 
 ## Appointment finalization service
 

@@ -8,9 +8,27 @@ public static class CalendarExportConsole
 {
     public static void Export(AppointmentExportService service)
     {
-        Console.WriteLine("Export appointments by: 1. Professional  2. Patient  3. Referral type");
-        AppointmentExportFilter filter;
-        while (true)
+        Export(service, null);
+    }
+
+    public static void ExportForProfessional(AppointmentExportService service, int professionalId)
+    {
+        if (professionalId <= 0) throw new ArgumentOutOfRangeException(nameof(professionalId));
+        Export(service, new AppointmentExportFilter.Professional(professionalId));
+    }
+
+    public static void ExportForPatient(AppointmentExportService service, int patientId)
+    {
+        if (patientId <= 0) throw new ArgumentOutOfRangeException(nameof(patientId));
+        Export(service, new AppointmentExportFilter.Patient(patientId));
+    }
+
+    private static void Export(AppointmentExportService service, AppointmentExportFilter? presetFilter)
+    {
+        AppointmentExportFilter? filter = presetFilter;
+        if (filter is null)
+            Console.WriteLine("Export appointments by: 1. Professional  2. Patient  3. Referral type");
+        while (filter is null)
         {
             string selection = Read("Selection (1, 2, or 3): ");
             if (selection == "1")

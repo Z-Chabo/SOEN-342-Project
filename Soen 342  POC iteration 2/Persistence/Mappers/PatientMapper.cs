@@ -15,9 +15,15 @@ public sealed class PatientMapper
     {
         ArgumentNullException.ThrowIfNull(patient);
         long id = patient.Id == 0
-            ? gateway.Insert(patient.Name, connection, transaction)
+            ? gateway.Insert(patient, connection, transaction)
             : UpdateExisting(patient, connection, transaction);
-        return new Patient { Id = checked((int)id), Name = patient.Name };
+        return new Patient
+        {
+            Id = checked((int)id), Name = patient.Name, FirstName = patient.FirstName,
+            LastName = patient.LastName, DateOfBirth = patient.DateOfBirth,
+            PhoneNumber = patient.PhoneNumber, RamqNumber = patient.RamqNumber,
+            InsuranceNumber = patient.InsuranceNumber
+        };
     }
 
     public Patient? FindById(int id, SqliteConnection? connection = null,
@@ -41,11 +47,21 @@ public sealed class PatientMapper
     private long UpdateExisting(Patient patient, SqliteConnection? connection,
         SqliteTransaction? transaction)
     {
-        if (gateway.Update(patient.Id, patient.Name, connection, transaction) == 0)
+        if (gateway.Update(patient.Id, patient, connection, transaction) == 0)
             throw new InvalidOperationException($"Patient {patient.Id} was not found.");
         return patient.Id;
     }
 
-    private static Patient Map(PatientRecord row) =>
-        new() { Id = checked((int)row.Id), Name = row.Name };
+    private static Patient Map(PatientRecord row)
+    {
+        string firstName = row.FirstName ?? "";
+        string lastName = row.LastName ?? "";
+        return new Patient
+        {
+            Id = checked((int)row.Id), Name = string.IsNullOrWhiteSpace(firstName) ? row.Name : $"{firstName} {lastName}".Trim(),
+            FirstName = firstName, LastName = lastName, DateOfBirth = row.DateOfBirth,
+            PhoneNumber = row.PhoneNumber ?? "", RamqNumber = row.RamqNumber,
+            InsuranceNumber = row.InsuranceNumber
+        };
+    }
 }

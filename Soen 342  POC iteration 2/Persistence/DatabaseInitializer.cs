@@ -49,6 +49,49 @@ public sealed class DatabaseInitializer
         // Recreate indexes/triggers after dropping their legacy-table versions.
         command.CommandText = schema;
         command.ExecuteNonQuery();
+        command.CommandText = "PRAGMA table_info(Users);";
+        bool hasProfessionalId = false;
+        using (SqliteDataReader reader = command.ExecuteReader())
+            while (reader.Read())
+                if (string.Equals(reader.GetString(1), "ProfessionalId", StringComparison.OrdinalIgnoreCase))
+                    hasProfessionalId = true;
+        if (!hasProfessionalId)
+        {
+            command.CommandText = "ALTER TABLE Users ADD COLUMN ProfessionalId INTEGER NULL REFERENCES MedicalProfessionals(Id);";
+            command.ExecuteNonQuery();
+        }
+
+        command.CommandText = "PRAGMA table_info(PatientDetails);";
+        bool hasInsuranceNumber = false;
+        bool hasLegacyPolicyNumber = false;
+        using (SqliteDataReader reader = command.ExecuteReader())
+        {
+            while (reader.Read())
+            {
+                string column = reader.GetString(1);
+                if (string.Equals(column, "InsuranceNumber", StringComparison.OrdinalIgnoreCase)) hasInsuranceNumber = true;
+                if (string.Equals(column, "PrivateInsurancePolicyNumber", StringComparison.OrdinalIgnoreCase)) hasLegacyPolicyNumber = true;
+            }
+        }
+        if (!hasInsuranceNumber)
+        {
+            command.CommandText = "ALTER TABLE PatientDetails ADD COLUMN InsuranceNumber TEXT NULL;";
+            command.ExecuteNonQuery();
+        }
+        if (hasLegacyPolicyNumber)
+        {
+            command.CommandText = @"UPDATE PatientDetails SET InsuranceNumber =
+                COALESCE(NULLIF(InsuranceNumber, ''), NULLIF(PrivateInsurancePolicyNumber, ''))
+                WHERE InsuranceNumber IS NULL OR InsuranceNumber = '';";
+            command.ExecuteNonQuery();
+        }
+        command.CommandText = @"
+            DROP INDEX IF EXISTS UX_PatientDetails_PrivatePolicy;
+            CREATE UNIQUE INDEX IF NOT EXISTS UX_PatientDetails_RamqNumber
+                ON PatientDetails (RamqNumber) WHERE RamqNumber IS NOT NULL;
+            CREATE UNIQUE INDEX IF NOT EXISTS UX_PatientDetails_InsuranceNumber
+                ON PatientDetails (InsuranceNumber) WHERE InsuranceNumber IS NOT NULL;";
+        command.ExecuteNonQuery();
         transaction.Commit();
     }
 
