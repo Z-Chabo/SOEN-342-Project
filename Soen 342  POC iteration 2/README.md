@@ -35,6 +35,9 @@ Then use `.tables` or query a table, for example `SELECT * FROM Availabilities;`
 - **9:** Search patients by name, or list all patients with a blank search.
 - **10:** Export booked appointments to an iCalendar `.ics` file.
 - **11:** List user accounts.
+- **12:** View the waitlist in queue order.
+- **13:** Move a waitlist entry to a new queue position.
+- **14:** Remove a waitlist entry; remaining positions are renumbered.
 - **0:** Log out and return to the login/register screen.
 
 ## Accounts and roles
@@ -87,7 +90,7 @@ Option 10 exports appointments selected by professional ID, patient ID, or refer
 
 ## Current scope
 
-The console application now has basic username/password login and role-specific menus for doctors, clinic staff, and patients. Patient and clinic staff accounts can reschedule booked appointments. Patient arrival recording, waitlist workflows, full referral management, and resource allocation are not implemented. The appointment's referral field is only a text classification. Payments, invoices, prescriptions, and electronic transfers to RAMQ or pharmacies are excluded from this iteration's assignment scope.
+The console application now has basic username/password login and role-specific menus for doctors, clinic staff, and patients. Patient and clinic staff accounts can reschedule booked appointments. Patients can join the waitlist when their booking request has no available slots. Clinic staff can view and reorder the queue or remove entries; cancellations do not automatically offer appointments. Patient arrival recording, full referral management, and resource allocation are not implemented. The appointment's referral field is only a text classification. Payments, invoices, prescriptions, and electronic transfers to RAMQ or pharmacies are excluded from this iteration's assignment scope.
 
 ## Appointment finalization service
 

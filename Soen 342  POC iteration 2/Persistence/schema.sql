@@ -114,3 +114,22 @@ BEGIN
                OR existing.PatientId = NEW.PatientId)
     ) THEN RAISE(ABORT, 'Booked appointments cannot overlap for the same professional or patient.') END;
 END;
+
+CREATE TABLE IF NOT EXISTS WaitlistEntries (
+    Id INTEGER PRIMARY KEY AUTOINCREMENT,
+    PatientId INTEGER NOT NULL,
+    RequestType TEXT NOT NULL CHECK (RequestType IN ('Professional', 'Specialty', 'DateRange')),
+    ProfessionalId INTEGER NULL,
+    Specialty TEXT NULL,
+    StartDate TEXT NULL,
+    EndDate TEXT NULL,
+    QueuePosition INTEGER NOT NULL CHECK (QueuePosition > 0),
+    FOREIGN KEY (PatientId) REFERENCES Patients(Id) ON DELETE CASCADE,
+    FOREIGN KEY (ProfessionalId) REFERENCES MedicalProfessionals(Id),
+    CHECK ((RequestType = 'Professional' AND ProfessionalId IS NOT NULL AND Specialty IS NULL AND StartDate IS NULL AND EndDate IS NULL)
+        OR (RequestType = 'Specialty' AND ProfessionalId IS NULL AND Specialty IS NOT NULL AND StartDate IS NULL AND EndDate IS NULL)
+        OR (RequestType = 'DateRange' AND ProfessionalId IS NULL AND Specialty IS NULL AND StartDate IS NOT NULL AND EndDate IS NOT NULL AND julianday(EndDate) >= julianday(StartDate)))
+);
+
+CREATE INDEX IF NOT EXISTS IX_WaitlistEntries_QueuePosition
+    ON WaitlistEntries (QueuePosition, Id);

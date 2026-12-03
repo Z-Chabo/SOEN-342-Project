@@ -8,5 +8,6 @@ internal sealed class ScheduleState
     internal List<MedicalProfessional> Professionals { get; } = new();
     internal List<Availability> Availabilities { get; } = new();
     internal List<Appointment> Appointments { get; } = new();
+    internal List<WaitlistEntry> WaitlistEntries { get; } = new();
     internal object Sync { get; } = new();
 }
