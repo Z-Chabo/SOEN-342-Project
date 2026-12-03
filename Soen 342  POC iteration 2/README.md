@@ -1,127 +1,72 @@
-# Appointment booking proof of concept
+# Appointment Tracking System
 
-This iteration supports booking an appointment for a patient at the clinic or
-over the phone, and searching a professional's availability directly or during
-booking.
-
-- `Patient` identifies a registered patient.
-- `PatientService` registers patients, assigns unique IDs, and finds patients by
-  ID or a case-insensitive name search. Names may be shared by different patients.
-- `Appointment` stores the registered patient, professional ID, start/end times,
-  booking method, optional referral type, status, and stable opaque calendar UID.
-- `BookingMethod` distinguishes `InClinic` and `ByPhone` bookings.
-- `AppointmentService` searches available slots and reserves an available slot.
-  Booking checks and reservation occur under one lock to prevent two callers
-  from reserving the same professional and time in a service instance.
+This console application supports patient registration and search, professional availability management, appointment booking and cancellation, CSV availability import/export, and iCalendar export.
 
 ## Run
 
-Requires the .NET 10 SDK. Run the demonstration with:
+Requires the .NET 10 SDK. From this directory, run:
 
-```powershell
+```bash
 dotnet run --project ATS.csproj
 ```
 
-Run the workflow and calendar export checks with:
+The app creates the SQLite database and tables on startup if they do not exist. It loads saved patients, professionals, availabilities, and appointments when it starts. New or imported data is saved to the database.
 
-```powershell
-dotnet run --project tests/ATS.Tests.csproj
+The database file is `Data/appointment_system.db` under the application's output directory. For a Debug run this is usually `bin/Debug/net10.0/Data/appointment_system.db`. The schema is in `Persistence/schema.sql`.
+
+To inspect the database from this directory:
+
+```bash
+sqlite3 "bin/Debug/net10.0/Data/appointment_system.db"
 ```
 
-## Iteration assumptions
+Then use `.tables` or query a table, for example `SELECT * FROM Availabilities;`.
 
-Availability starts empty. `CreateAvailability` stores a slot for a positive
-professional ID with a start and end time, rejecting invalid time ranges and
-overlapping slots for the same professional. Adjacent slots are allowed.
-Searching returns future, unbooked slot start times; booking reserves one whole
-slot. `CreateRepeatingAvailability` repeats selected weekdays across an inclusive
-date range, dividing each day's hours into equal slots. Daily times must be
-within one day (end before midnight), and the positive slot duration must divide
-the daily range exactly. Any overlap rejects the entire schedule. A range with
-no matching weekdays creates no slots.
+## Menu
 
-For example, Mondays in November with 30-minute slots from 09:00 to 12:00:
+- **1:** Book an appointment in an available slot for a registered patient.
+- **2:** List future, unbooked availability by professional.
+- **3:** Create an individual slot or a repeating weekly schedule.
+- **4:** Import availability from a CSV file.
+- **5:** Export availability to CSV.
+- **6:** Register a patient.
+- **7:** Search patients by name, or list all patients with a blank search.
+- **8:** Export booked appointments to an iCalendar `.ics` file.
+- **9:** Cancel an appointment; the cancelled record remains stored and its slot becomes available again.
+- **0:** Exit.
 
-```csharp
-service.CreateRepeatingAvailability(
-    101, new DateTime(2026, 11, 1), new DateTime(2026, 11, 30),
-    new[] { DayOfWeek.Monday }, TimeSpan.FromHours(9),
-    TimeSpan.FromHours(12), TimeSpan.FromMinutes(30));
+Date prompts accept `yyyy-M-d` or `yyyy-MM-dd`, such as `2030-7-5`. Time prompts use 12-hour time with AM/PM, such as `5:30 PM`.
+
+## Availability CSV format
+
+The importer accepts availability CSV files with this exact header and column order:
+
+```text
+Professional ID,First Name,Last Name,Title,Specialty,Date,Start,End
 ```
 
-The application starts with no patients, professionals, availabilities, or appointments.
-Use option 6 to register a patient once; the application assigns their ID.
-Option 7 searches by name, or lists all registered patients with a blank search.
-Booking lists/searches registered patients and asks for an existing patient ID,
-reusing that record for subsequent appointments. Unregistered IDs are rejected
-by the booking service, including when called outside the console.
-Use option 3 to enter a professional and create an individual availability slot
-or create a repeating schedule using a professional ID,
-or option 4 to import a CSV with columns
-`First Name,Last Name,Title,Specialty,Date,Start,End`.
-CSV files are stored in `Data/` and copied beside the application when built.
-At the import prompt, enter just the file name, such as `future_availability.csv`
-or `professional_availability.csv`. Full paths are also accepted. To add another
-CSV, place it in `Data/` before running the application.
-No sample file is loaded automatically. Option 2 lists all future, unbooked slots
-grouped by professional, including their IDs, dates, and start/end times.
-Option 1 lists professionals with availability and lets you select a date to book
-a slot. Repeating schedules created using only an ID appear as `Professional ID: ...`
-when no name has been entered or imported for that ID.
-If the schedule is empty, the application directs you to option 3 or 4.
-Times use the clinic computer's local time. Option 5 exports availability to CSV.
-Monthly recurrence is not implemented yet. Weekly recurrence is available through
-option 3 and the service API.
+Professional IDs must be positive integers. CSV dates use `yyyy-MM-dd`; start and end times use 24-hour `HH:mm`. Each row represents one availability slot. The importer skips malformed rows and reports the line numbers. It does not import appointment or waiting-list CSV files.
 
-Data is held in memory for one service instance and is lost when the application
-exits. Both booking methods follow the same availability rules. This iteration
-does not include a graphical user interface, database,
-or authentication.
+At the import prompt, enter a filename from `Data/` (for example, `future_availability.csv` or `professional_availability.csv`) or a full file path. The bundled files are:
 
-## iCalendar appointment export
+- `future_availability.csv`: 25 upcoming slots from December 9 through December 16, 2026.
+- `professional_availability.csv`: a larger future schedule from December 9, 2026 through January 6, 2027.
+- `past_availability.csv`: historical sample data; imported past slots are stored but will not appear as bookable future availability.
 
-After registering a patient and creating availability, use option 1 to book.
-The end time is copied from the booked availability slot; it is not assumed to
-be a fixed duration. Enter an optional referral type during booking. This is a
-simple classification field, not a complete referral management implementation.
+The other CSV files in `Data/` contain sample booked-appointment and waiting-list information, but those formats are not imported by the current application.
 
-Option 8 exports booked appointments by exactly one of professional ID, patient
-ID, or referral type (case-insensitive). Blank start date means the current
-clinic date, including appointments earlier that day; an explicit start date is
-inclusive. Cancelled appointments are excluded. If nothing matches, no file is
-created. Enter a destination filename or full path; `.ics` is appended when
-missing, and replacing an existing file requires confirmation. Option 9 cancels
-an appointment using the appointment ID printed after booking and releases its slot.
+CSV export uses the same eight-column format, including professional IDs. A professional without stored name details is exported with blank professional detail fields; the current importer requires every field to be non-empty, so those ID-only rows cannot be re-imported without adding professional details first. Repeating schedules by professional ID likewise require that professional to exist in the database.
 
-The service projects appointments into `CalendarExportEvent` records containing
-only an opaque UID, generic `Medical appointment` title, start, and end. No patient
-names, internal patient/professional IDs, referral text, notes, diagnoses, insurance
-details, or RAMQ fields are serialized. This applies to all export types,
-including professional calendars. The current patient model has only ID and name;
-future confidential fields must not be added to this export projection.
+## Persistence
 
-`AppointmentExportService` applies domain selection/privacy rules and depends on
-`ICalendarExportGateway`. `IcalNetExportGateway` implements that interface and
-is the only production class using Ical.Net (NuGet version 5.2.4). It serializes
-RFC 5545 calendar text. `CalendarExportConsole` handles prompts and UTF-8 file
-writing. The initial build restores the NuGet package and its dependencies.
+The persistence layer uses `Microsoft.Data.Sqlite`, Table Data Gateways, and Data Mappers for patients, medical professionals, availabilities, and appointments. SQLite foreign keys are enabled for each connection. The database is created beside the built application, so separate build configurations can have separate database files.
 
-Appointments use the clinic computer's local timezone, consistent with booking.
-The service converts them to UTC for export, applying the offset for each date,
-including daylight saving. Invalid or ambiguous DST-transition times are rejected
-instead of guessing an instant. A configured timezone and clock may be supplied
-to the export service for testing or deployment. Calendar UIDs remain stable for
-the lifetime of each appointment; persist them along with appointments when adding
-SQLite. Export is a snapshot for manual import, not an online synchronization or
-cancellation-notification service.
+The application persists appointment details, but does not persist the calendar event UID. A loaded appointment receives a newly generated UID, so exporting the same appointment after restarting may produce a different event UID.
 
-Example: register a patient (6), create a future slot (3), book it (1), export by
-patient ID (8), then import the resulting `.ics` into a calendar application.
-The console is a staff-facing prototype; authentication/role enforcement and
-SQLite persistence remain separate Iteration III work.
+## iCalendar export
 
-Updated UML and a sample professional export interaction are in
-[the diagrams document]. It includes all presentation and
-domain objects participating in that sample export.
+Option 8 exports appointments selected by professional ID, patient ID, or referral type. By default, selection begins at the current clinic date; an optional start date is inclusive. Cancelled appointments are excluded. The generated event contains a generic title and start/end times, without patient names or referral text. The `.ics` file is a snapshot for manual import into a calendar application; this app does not synchronize with online calendars.
 
-Library documentation: https://github.com/ical-org/ical.net/wiki
+## Current scope
+
+The current console application does not implement authentication or role checks, appointment rescheduling, patient arrival recording, waitlist workflows, full referral management, or resource allocation. The appointment's referral field is only a text classification. Payments, invoices, prescriptions, and electronic transfers to RAMQ or pharmacies are excluded from this iteration's assignment scope.
