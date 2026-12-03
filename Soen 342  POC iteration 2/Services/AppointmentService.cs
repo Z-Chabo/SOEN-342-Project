@@ -70,6 +70,14 @@ public class AppointmentService
         }
     }
 
+    public Appointment[] GetAppointmentsForProfessional(int professionalId)
+    {
+        if (professionalId <= 0) throw new ArgumentOutOfRangeException(nameof(professionalId));
+        lock (state.Sync)
+            return state.Appointments.Where(a => a.ProfessionalId == professionalId)
+                .OrderBy(a => a.DateTime).ThenBy(a => a.Id).ToArray();
+    }
+
     public void FinalizeAppointment(int appointmentId, string? notes = null)
     {
         if (appointmentId <= 0) throw new ArgumentOutOfRangeException(nameof(appointmentId));

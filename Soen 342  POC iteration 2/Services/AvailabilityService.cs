@@ -22,6 +22,15 @@ public class AvailabilityService
             State.Availabilities.AddRange(availabilityMapper.FindAll());
     }
 
+    public MedicalProfessional[] SearchProfessionalsByName(string name)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        lock (State.Sync)
+            return State.Professionals
+                .Where(p => ($"{p.FirstName} {p.LastName}").Contains(name.Trim(), StringComparison.OrdinalIgnoreCase))
+                .OrderBy(p => p.LastName).ThenBy(p => p.FirstName).ThenBy(p => p.Id).ToArray();
+    }
+
     public List<(Availability Slot, MedicalProfessional? Professional)> GetAllAvailabilities()
     {
         lock (State.Sync)

@@ -31,6 +31,7 @@ public class Program
             Console.WriteLine("7. Find or list registered patients");
             Console.WriteLine("8. Export appointments to iCalendar (.ics)");
             Console.WriteLine("9. Cancel an appointment");
+            Console.WriteLine("10. Finalize an appointment *after appointment*");
             Console.WriteLine("0. Exit");
             Console.Write("Choose an option: ");
 
@@ -79,6 +80,9 @@ public class Program
                         }
                     });
                     break;
+                case "10":
+                    RunAction(() => FinalizeAppointment(appointmentService, availabilityService));
+                    break;
                 case "0":
                     Console.WriteLine("you selected exit");
                     Console.WriteLine("Goodbye!");
@@ -87,9 +91,59 @@ public class Program
                     Console.WriteLine("Goodbye!");
                     return;
                 default:
-                    Console.WriteLine("Please choose an option from 0 to 9.");
+                    Console.WriteLine("Please choose an option from 0 to 10.");
                     break;
             }
+        }
+    }
+
+    private static void FinalizeAppointment(AppointmentService service, AvailabilityService availability)
+    {
+        var doctors = availability.SearchProfessionalsByName(ReadRequired("Doctor name: "));
+        if (doctors.Length == 0)
+        {
+            Console.WriteLine("No doctors found with that name.");
+            return;
+        }
+        for (int i = 0; i < doctors.Length; i++)
+            Console.WriteLine($"{i + 1}. {doctors[i].FirstName} {doctors[i].LastName} ({doctors[i].Specialty}) - ID: {doctors[i].Id}");
+        int choice = 1;
+        if (doctors.Length > 1)
+            while (!int.TryParse(ReadRequired("Choose a doctor (option number): "), out choice) || choice < 1 || choice > doctors.Length)
+                Console.WriteLine("Choose a doctor from the list.");
+        int professionalId = doctors[choice - 1].Id;
+
+        while (true)
+        {
+            var appointments = service.GetAppointmentsForProfessional(professionalId)
+                .Where(a => a.Status == AppointmentStatus.Booked).ToArray();
+            if (appointments.Length == 0)
+            {
+                Console.WriteLine("No appointments awaiting finalization for this doctor.");
+                return;
+            }
+            foreach (var appointment in appointments)
+                Console.WriteLine($"ID: {appointment.Id} | {appointment.Patient.Name} | {appointment.DateTime:yyyy-MM-dd HH:mm} - {appointment.End:HH:mm} | {appointment.Status}");
+            Console.Write("Appointment ID to finalize (blank to list again, 0 to return): ");
+            string? input = Console.ReadLine();
+            if (input is null || input.Trim() == "0") return;
+            if (string.IsNullOrWhiteSpace(input)) continue;
+            if (!int.TryParse(input, out int id) || id <= 0)
+            {
+                Console.WriteLine("Enter a positive numeric appointment ID.");
+                continue;
+            }
+            if (!appointments.Any(a => a.Id == id))
+            {
+                Console.WriteLine("Select a booked appointment from this doctor's list.");
+                continue;
+            }
+            Console.Write("Additional notes (blank if none): ");
+            string? notes = Console.ReadLine();
+            if (notes is null) return;
+            service.FinalizeAppointment(id, notes);
+            Console.WriteLine($"Appointment {id} finalized and marked Completed.");
+            return;
         }
     }
 

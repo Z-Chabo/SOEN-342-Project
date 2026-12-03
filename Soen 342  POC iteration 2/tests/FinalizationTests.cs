@@ -32,6 +32,10 @@ internal static class FinalizationTests
                 new PatientMapper(new PatientGateway(database)));
             var availability = new AvailabilityService();
             var service = new AppointmentService(availability, mapper);
+            Check(service.GetAppointmentsForProfessional(1).Length == 3,
+                "List all appointments for the selected professional");
+            Check(service.GetAppointmentsForProfessional(2).Length == 0,
+                "Do not list another professional's appointments");
             service.FinalizeAppointment(1, "  Confidential follow-up notes  ");
             var saved = mapper.FindById(1)!;
             Check(saved.Status == AppointmentStatus.Completed && saved.AdditionalNotes == "Confidential follow-up notes",
