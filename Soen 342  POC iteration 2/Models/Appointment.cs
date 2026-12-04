@@ -15,5 +15,4 @@ public class Appointment
     public string? Diagnosis { get; internal set; }
     public string? TreatmentRecommendations { get; internal set; }
     public string? FollowUpRequirements { get; internal set; }
-    public BookingMethod Method { get; init; }
 }

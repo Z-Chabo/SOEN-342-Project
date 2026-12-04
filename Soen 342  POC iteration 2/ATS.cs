@@ -328,8 +328,7 @@ public class Program
                 ? $"Professional ID {appointment.ProfessionalId}"
                 : $"{professional.Title} {professional.FirstName} {professional.LastName}";
             Console.WriteLine($"  ID: {appointment.Id}  |  With: {with}  |  " +
-                $"{appointment.DateTime:yyyy-MM-dd HH:mm} - {appointment.End:HH:mm}  |  " +
-                $"{(appointment.Method == BookingMethod.ByPhone ? "By phone" : "In person")}");
+                $"{appointment.DateTime:yyyy-MM-dd HH:mm} - {appointment.End:HH:mm}");
         }
     }
 
@@ -412,8 +411,7 @@ public class Program
         Console.WriteLine($"\n--- Booked appointments for {doctorName} ---\n");
         foreach (var appointment in booked)
             Console.WriteLine($"  ID: {appointment.Id}  |  Patient: {appointment.Patient.Name}  |  " +
-                $"{appointment.DateTime:yyyy-MM-dd HH:mm} - {appointment.End:HH:mm}  |  " +
-                $"{(appointment.Method == BookingMethod.ByPhone ? "By phone" : "In person")}");
+                $"{appointment.DateTime:yyyy-MM-dd HH:mm} - {appointment.End:HH:mm}");
     }
 
     private static void FinalizeAppointment(AppointmentService service, AvailabilityService availability,
@@ -769,10 +767,9 @@ public class Program
             OfferWaitlist(availability, waitlist, patient);
             return;
         }
-        BookingMethod method = ReadBookingMethod();
         Console.Write("Referral type (blank if none): ");
         string referralType = Console.ReadLine()?.Trim() ?? throw new OperationCanceledException();
-        var appointment = appointments.BookAppointment(patient, professionalId, requestedTime, method, referralType);
+        var appointment = appointments.BookAppointment(patient, professionalId, requestedTime, referralType);
         Console.WriteLine($"\nAppointment booked.\nAppointment ID: {appointment.Id}\nPatient: {appointment.Patient.Name}\nTime: {appointment.DateTime:yyyy-MM-dd HH:mm}\n");
     }
 
@@ -997,18 +994,6 @@ public class Program
             if (int.TryParse(ReadRequired(prompt), out int value) && value > 0) return value;
             Console.WriteLine("Enter a positive whole number.");
         }
-    }
-
-    private static BookingMethod ReadBookingMethod()
-    {
-        string method;
-        while (true)
-        {
-            method = ReadRequired("Booking method (1 = in clinic, 2 = by phone): ");
-            if (method == "1" || method == "2") break;
-            Console.WriteLine("Select 1 or 2.");
-        }
-        return method == "1" ? BookingMethod.InClinic : BookingMethod.ByPhone;
     }
 
     private static void ReschedulePatientAppointment(AvailabilityService availability,

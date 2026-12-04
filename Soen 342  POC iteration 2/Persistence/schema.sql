@@ -63,7 +63,6 @@ CREATE TABLE IF NOT EXISTS Appointments (
     End TEXT NOT NULL,
     ReferralType TEXT NULL,
     Status INTEGER NOT NULL DEFAULT 0 CHECK (Status IN (0, 1, 2)),
-    Method INTEGER NOT NULL,
     AdditionalNotes TEXT NULL,
     Observations TEXT NULL,
     Diagnosis TEXT NULL,

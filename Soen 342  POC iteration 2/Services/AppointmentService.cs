@@ -21,7 +21,6 @@ public class AppointmentService
         Patient patient,
         int professionalId,
         DateTime requestedTime,
-        BookingMethod method,
         string? referralType = null)
     {
         ArgumentNullException.ThrowIfNull(patient);
@@ -29,8 +28,6 @@ public class AppointmentService
             throw new ArgumentException("A patient must have a positive ID and a name.", nameof(patient));
         if (professionalId <= 0)
             throw new ArgumentOutOfRangeException(nameof(professionalId));
-        if (!Enum.IsDefined(method))
-            throw new ArgumentOutOfRangeException(nameof(method));
 
         // Check availability and reserve the slot as one operation.
         lock (state.Sync)
@@ -58,8 +55,7 @@ public class AppointmentService
                 DateTime = requestedTime,
                 End = state.Availabilities.Single(a =>
                     a.ProfessionalId == professionalId && a.Start == requestedTime).End,
-                ReferralType = string.IsNullOrWhiteSpace(referralType) ? null : referralType.Trim(),
-                Method = method
+                ReferralType = string.IsNullOrWhiteSpace(referralType) ? null : referralType.Trim()
             };
 
             if (mapper is not null) appointment = mapper.Save(appointment);
@@ -99,7 +95,7 @@ public class AppointmentService
 
             // Book the replacement first, preserving the original if booking fails.
             Appointment replacement = BookAppointment(current.Patient, professionalId,
-                requestedTime, current.Method, current.ReferralType);
+                requestedTime, current.ReferralType);
             current.Status = AppointmentStatus.Cancelled;
             try
             {

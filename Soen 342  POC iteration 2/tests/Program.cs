@@ -15,7 +15,7 @@ internal static class Tests
         var Patient = new PatientService(availability).RegisterPatient("John");
         var tomorrow = Today.AddDays(1);
         Check(availability.SearchAvailability(101, tomorrow).Count == 0, "Start with no availability");
-        Reject<InvalidOperationException>(() => service.BookAppointment(Patient, 101, tomorrow.AddHours(10), BookingMethod.InClinic));
+        Reject<InvalidOperationException>(() => service.BookAppointment(Patient, 101, tomorrow.AddHours(10)));
         foreach (var date in new[] { Today.AddDays(-1), Today, tomorrow })
             foreach (var professionalId in new[] { 101, 102 })
                 for (int hour = 9; hour < 17; hour++)
@@ -32,33 +32,31 @@ internal static class Tests
         var adjacent = availability.CreateAvailability(103, shortSlot.End, tomorrow.AddHours(9).AddMinutes(15));
         Check(shortSlot.Id != adjacent.Id && shortSlot.ProfessionalId == 103, "Unique availability IDs and professional");
         Check(availability.SearchAvailability(103, tomorrow).SequenceEqual(new[] { shortSlot.Start, adjacent.Start }), "Variable durations and adjacent slots");
-        service.BookAppointment(Patient, 103, adjacent.Start, BookingMethod.ByPhone);
+        service.BookAppointment(Patient, 103, adjacent.Start);
         Check(availability.SearchAvailability(103, tomorrow).SequenceEqual(new[] { shortSlot.Start }), "Book a non-hourly slot");
         Check(availability.SearchAvailability(101, tomorrow).Count == 8, "Eight hourly slots");
         Check(availability.SearchAvailability(101, Today).First() == Today.AddHours(11), "Exclude elapsed slots");
         Check(availability.SearchAvailability(101, Today.AddDays(-1)).Count == 0, "Exclude past dates");
 
-        var walkIn = service.BookAppointment(Patient, 101, tomorrow.AddHours(10), BookingMethod.InClinic);
-        var phone = service.BookAppointment(Patient, 101, tomorrow.AddHours(11), BookingMethod.ByPhone);
-        Check(walkIn.Method == BookingMethod.InClinic && phone.Method == BookingMethod.ByPhone,
-            "Preserve booking method");
-        Check(walkIn.Patient == Patient && walkIn.ProfessionalId == 101 && walkIn.Id != phone.Id,
+        var firstBooking = service.BookAppointment(Patient, 101, tomorrow.AddHours(10));
+        var secondBooking = service.BookAppointment(Patient, 101, tomorrow.AddHours(11));
+        Check(firstBooking.Patient == Patient && firstBooking.ProfessionalId == 101 && firstBooking.Id != secondBooking.Id,
             "Preserve booking details and unique IDs");
         Check(availability.SearchAvailability(101, tomorrow).Count == 6, "Remove booked slots");
         Check(availability.SearchAvailability(102, tomorrow).Count == 8, "Separate professional schedules");
-        Reject<InvalidOperationException>(() => service.BookAppointment(Patient, 101, walkIn.DateTime, BookingMethod.ByPhone));
+        Reject<InvalidOperationException>(() => service.BookAppointment(Patient, 101, firstBooking.DateTime));
         foreach (var time in new[] { Today.AddHours(9), tomorrow.AddHours(8), tomorrow.AddHours(17), tomorrow.AddHours(12).AddMinutes(30) })
-            Reject<InvalidOperationException>(() => service.BookAppointment(Patient, 101, time, BookingMethod.InClinic));
-        Reject<ArgumentNullException>(() => service.BookAppointment(null!, 101, tomorrow.AddHours(12), BookingMethod.ByPhone));
-        Reject<ArgumentException>(() => service.BookAppointment(new Patient(), 101, tomorrow.AddHours(12), BookingMethod.ByPhone));
+            Reject<InvalidOperationException>(() => service.BookAppointment(Patient, 101, time));
+        Reject<ArgumentNullException>(() => service.BookAppointment(null!, 101, tomorrow.AddHours(12)));
+        Reject<ArgumentException>(() => service.BookAppointment(new Patient(), 101, tomorrow.AddHours(12)));
         Reject<ArgumentOutOfRangeException>(() => availability.SearchAvailability(0, tomorrow));
-        Reject<ArgumentOutOfRangeException>(() => service.BookAppointment(Patient, 0, tomorrow.AddHours(12), BookingMethod.ByPhone));
-        Reject<ArgumentOutOfRangeException>(() => service.BookAppointment(Patient, 101, tomorrow.AddHours(12), (BookingMethod)99));
+        Reject<ArgumentOutOfRangeException>(() => service.BookAppointment(Patient, 0, tomorrow.AddHours(12)));
+        Reject<ArgumentOutOfRangeException>(() => service.BookAppointment(Patient, 101, tomorrow.AddHours(12)));
 
         var attempts = new ConcurrentBag<Appointment>();
         Parallel.For(0, 20, _ =>
         {
-            try { attempts.Add(service.BookAppointment(Patient, 101, tomorrow.AddHours(12), BookingMethod.ByPhone)); }
+            try { attempts.Add(service.BookAppointment(Patient, 101, tomorrow.AddHours(12))); }
             catch (InvalidOperationException) { }
         });
         Check(attempts.Count == 1, "Only one concurrent booking succeeds");
@@ -88,12 +86,12 @@ internal static class Tests
         availability.CreateAvailability(101, start, start.AddHours(1));
         availability.CreateAvailability(101, start.AddHours(1), start.AddHours(2));
         Reject<ArgumentException>(() => booking.BookAppointment(
-            new Patient { Id = 999, Name = "Unknown" }, 101, start, BookingMethod.InClinic));
+            new Patient { Id = 999, Name = "Unknown" }, 101, start));
         Check(availability.SearchAvailability(101, start.Date).Count == 2,
             "Rejected patient leaves the slot available");
-        var first = booking.BookAppointment(john, 101, start, BookingMethod.InClinic);
+        var first = booking.BookAppointment(john, 101, start);
         var second = booking.BookAppointment(new Patient { Id = john.Id, Name = "Changed" },
-            101, start.AddHours(1), BookingMethod.ByPhone);
+            101, start.AddHours(1));
         Check(ReferenceEquals(first.Patient, john) && ReferenceEquals(second.Patient, john)
             && registry.SearchByName("").Count == 2, "Bookings reuse the canonical patient record");
 
@@ -119,7 +117,7 @@ internal static class Tests
         Check(slots.First().Start == first.AddDays(1).AddHours(9) && slots.Last().End == last.AddHours(12),
             "Inclusive date range and daily boundaries");
         Check(availability.SearchAvailability(101, first.AddDays(2)).Count == 0, "No slots on unselected days");
-        service.BookAppointment(Patient, 101, slots[0].Start, BookingMethod.ByPhone);
+        service.BookAppointment(Patient, 101, slots[0].Start);
         Check(availability.SearchAvailability(101, slots[0].Start.Date).Count == 5, "Book generated availability");
 
         var multiple = availability.CreateRepeatingAvailability(102, first, first.AddDays(6),

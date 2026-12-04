@@ -7,5 +7,5 @@ public sealed record MedicalProfessionalRecord(long Id, string FirstName,
 public sealed record AvailabilityRecord(long Id, long ProfessionalId,
     DateTime Start, DateTime End);
 public sealed record AppointmentRecord(long Id, long PatientId, long ProfessionalId,
-    DateTime Start, DateTime End, string? ReferralType, int Status, int Method, string? AdditionalNotes,
+    DateTime Start, DateTime End, string? ReferralType, int Status, string? AdditionalNotes,
     string? Observations, string? Diagnosis, string? TreatmentRecommendations, string? FollowUpRequirements);
