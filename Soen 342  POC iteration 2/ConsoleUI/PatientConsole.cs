@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 
@@ -59,11 +60,32 @@ public partial class Program
 
     private static void ShowPatients(PatientService patients)
     {
-        Console.WriteLine("\n--- Find or list patients ---\n");
-        Console.Write("Search patient name (leave blank to list all): ");
-        string? search = Console.ReadLine();
-        if (search is null) throw new OperationCanceledException();
-        var matches = patients.SearchByName(search);
+        List<Patient>? matches = SearchPatients(patients);
+        if (matches is null) return;
+        ShowPatientSearchResults(matches);
+    }
+
+    private static List<Patient>? SearchPatients(PatientService patients)
+    {
+        Console.WriteLine("\n--- Find patients ---\n");
+        Console.WriteLine("1. Insurance number (RAMQ or private)\n2. Date of birth\n3. Phone number\n4. First or last name\n5. List all patients\n0. Return\n");
+        string choice = ReadRequired("Search by: ");
+        return choice switch
+        {
+            "1" => patients.SearchByInsuranceNumber(ReadRequired("Insurance number: ")),
+            "2" => patients.SearchByDateOfBirth(ReadDate("Date of birth")),
+            "3" => patients.SearchByPhoneNumber(ReadRequired("Phone number (full or partial): ")),
+            "4" => patients.SearchByNameParts(ReadOptional("First name (or part): "),
+                ReadOptional("Last name (or part): ")),
+            "5" => patients.SearchByName(""),
+            "0" => null,
+            _ => throw new ArgumentException("Choose an option from 0 to 5.")
+        };
+
+    }
+
+    private static void ShowPatientSearchResults(List<Patient> matches)
+    {
         if (matches.Count == 0) Console.WriteLine("\nNo matching registered patients.\n");
         else Console.WriteLine("\n--- Matching patients ---\n");
         foreach (var patient in matches)

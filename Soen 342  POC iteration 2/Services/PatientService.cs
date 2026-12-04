@@ -98,4 +98,53 @@ public class PatientService
                 .Where(p => p.Name.Contains(name.Trim(), StringComparison.OrdinalIgnoreCase))
                 .OrderBy(p => p.Name).ThenBy(p => p.Id).ToList();
     }
+
+    public List<Patient> SearchByInsuranceNumber(string number)
+    {
+        if (string.IsNullOrWhiteSpace(number)) return new List<Patient>();
+        string query = number.Trim();
+        lock (state.Sync)
+            return state.Patients.Where(p =>
+                    string.Equals(p.RamqNumber, query, StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(p.InsuranceNumber, query, StringComparison.OrdinalIgnoreCase))
+                .OrderBy(p => p.Name).ThenBy(p => p.Id).ToList();
+    }
+
+    public List<Patient> SearchByDateOfBirth(DateTime dateOfBirth)
+    {
+        DateTime date = dateOfBirth.Date;
+        lock (state.Sync)
+            return state.Patients.Where(p => p.DateOfBirth?.Date == date)
+                .OrderBy(p => p.Name).ThenBy(p => p.Id).ToList();
+    }
+
+    public List<Patient> SearchByPhoneNumber(string number)
+    {
+        if (string.IsNullOrWhiteSpace(number)) return new List<Patient>();
+        string query = number.Trim();
+        string digits = new string(query.Where(char.IsDigit).ToArray());
+        lock (state.Sync)
+            return state.Patients.Where(p =>
+                {
+                    string phone = p.PhoneNumber ?? string.Empty;
+                    if (digits.Length == 0) return phone.Contains(query, StringComparison.OrdinalIgnoreCase);
+                    string phoneDigits = new string(phone.Where(char.IsDigit).ToArray());
+                    return phoneDigits.Contains(digits, StringComparison.Ordinal);
+                })
+                .OrderBy(p => p.Name).ThenBy(p => p.Id).ToList();
+    }
+
+    public List<Patient> SearchByNameParts(string? firstName, string? lastName)
+    {
+        string first = firstName?.Trim() ?? string.Empty;
+        string last = lastName?.Trim() ?? string.Empty;
+        if (first.Length == 0 && last.Length == 0)
+            throw new ArgumentException("Enter at least part of a first name or last name.");
+
+        lock (state.Sync)
+            return state.Patients.Where(p =>
+                    (first.Length == 0 || p.FirstName.Contains(first, StringComparison.OrdinalIgnoreCase)) &&
+                    (last.Length == 0 || p.LastName.Contains(last, StringComparison.OrdinalIgnoreCase)))
+                .OrderBy(p => p.Name).ThenBy(p => p.Id).ToList();
+    }
 }
