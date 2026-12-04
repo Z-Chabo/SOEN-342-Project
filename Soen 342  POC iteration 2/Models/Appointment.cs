@@ -9,6 +9,8 @@ public class Appointment
     public DateTime End { get; init; }
     public string? ReferralType { get; init; }
     public AppointmentStatus Status { get; internal set; } = AppointmentStatus.Booked;
+    public bool Arrived { get; internal set; }
+    public DateTime? ArrivalTime { get; internal set; }
     public string CalendarUid { get; init; } = Guid.NewGuid().ToString("N") + "@ats";
     public string? AdditionalNotes { get; internal set; }
     public string? Observations { get; internal set; }

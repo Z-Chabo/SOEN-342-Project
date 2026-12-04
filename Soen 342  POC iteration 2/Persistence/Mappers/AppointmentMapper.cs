@@ -23,14 +23,16 @@ public sealed class AppointmentMapper
         if (appointment.Id == 0)
             id = gateway.Insert(appointment.Patient.Id, appointment.ProfessionalId,
                 appointment.DateTime, appointment.End, appointment.ReferralType,
-                (int)appointment.Status, connection, transaction, appointment.AdditionalNotes,
+                (int)appointment.Status, appointment.Arrived, appointment.ArrivalTime,
+                connection, transaction, appointment.AdditionalNotes,
                 appointment.Observations, appointment.Diagnosis, appointment.TreatmentRecommendations,
                 appointment.FollowUpRequirements);
         else
         {
             if (gateway.Update(appointment.Id, appointment.Patient.Id, appointment.ProfessionalId,
                     appointment.DateTime, appointment.End, appointment.ReferralType,
-                    (int)appointment.Status, connection, transaction, appointment.AdditionalNotes,
+                    (int)appointment.Status, appointment.Arrived, appointment.ArrivalTime,
+                    connection, transaction, appointment.AdditionalNotes,
                     appointment.Observations, appointment.Diagnosis, appointment.TreatmentRecommendations,
                     appointment.FollowUpRequirements) == 0)
                 throw new InvalidOperationException($"Appointment {appointment.Id} was not found.");
@@ -43,6 +45,7 @@ public sealed class AppointmentMapper
             ProfessionalId = appointment.ProfessionalId, DateTime = appointment.DateTime,
             End = appointment.End, ReferralType = appointment.ReferralType,
             Status = appointment.Status,
+            Arrived = appointment.Arrived, ArrivalTime = appointment.ArrivalTime,
             AdditionalNotes = appointment.AdditionalNotes, CalendarUid = appointment.CalendarUid,
             Observations = appointment.Observations, Diagnosis = appointment.Diagnosis,
             TreatmentRecommendations = appointment.TreatmentRecommendations,
@@ -91,6 +94,7 @@ public sealed class AppointmentMapper
             ProfessionalId = checked((int)row.ProfessionalId), DateTime = row.Start,
             End = row.End, ReferralType = row.ReferralType,
             Status = (AppointmentStatus)row.Status,
+            Arrived = row.Arrived, ArrivalTime = row.ArrivalTime,
             AdditionalNotes = row.AdditionalNotes, Observations = row.Observations,
             Diagnosis = row.Diagnosis, TreatmentRecommendations = row.TreatmentRecommendations,
             FollowUpRequirements = row.FollowUpRequirements

@@ -82,6 +82,43 @@ public class AppointmentService
                 .OrderBy(a => a.DateTime).ThenBy(a => a.Id).ToArray();
     }
 
+    public Appointment[] GetAppointmentsForDate(DateTime date)
+    {
+        lock (state.Sync)
+            return state.Appointments.Where(a => a.Status == AppointmentStatus.Booked && a.DateTime.Date == date.Date)
+                .OrderBy(a => a.DateTime).ThenBy(a => a.Id).ToArray();
+    }
+
+    public Appointment RegisterArrival(int appointmentId, DateTime? arrivalTime = null)
+    {
+        if (appointmentId <= 0) throw new ArgumentOutOfRangeException(nameof(appointmentId));
+        lock (state.Sync)
+        {
+            var appointment = state.Appointments.Find(a => a.Id == appointmentId)
+                ?? throw new ArgumentException("Appointment was not found.", nameof(appointmentId));
+            if (appointment.Status != AppointmentStatus.Booked)
+                throw new InvalidOperationException("Only booked appointments can be marked as arrived.");
+            if (appointment.Arrived)
+                throw new InvalidOperationException("Arrival has already been recorded for this appointment.");
+
+            appointment.Arrived = true;
+            DateTime recordedAt = arrivalTime ?? DateTime.Now;
+            appointment.ArrivalTime = new DateTime(recordedAt.Year, recordedAt.Month,
+                recordedAt.Day, recordedAt.Hour, recordedAt.Minute, 0, recordedAt.Kind);
+            try
+            {
+                if (mapper is not null) mapper.Save(appointment);
+            }
+            catch
+            {
+                appointment.Arrived = false;
+                appointment.ArrivalTime = null;
+                throw;
+            }
+            return appointment;
+        }
+    }
+
     public Appointment RescheduleAppointment(int appointmentId, int professionalId, DateTime requestedTime)
     {
         if (appointmentId <= 0) throw new ArgumentOutOfRangeException(nameof(appointmentId));
@@ -92,6 +129,8 @@ public class AppointmentService
                 ?? throw new ArgumentException("Appointment was not found.", nameof(appointmentId));
             if (current.Status != AppointmentStatus.Booked)
                 throw new InvalidOperationException("Only booked appointments can be rescheduled.");
+            if (current.Arrived)
+                throw new InvalidOperationException("An appointment with a recorded arrival cannot be rescheduled.");
 
             // Book the replacement first, preserving the original if booking fails.
             Appointment replacement = BookAppointment(current.Patient, professionalId,
