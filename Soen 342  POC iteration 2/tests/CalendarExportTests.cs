@@ -17,7 +17,7 @@ internal static class CalendarExportTests
         Appointment Book(Patient person, int professional, DateTime start, string? type = null)
         {
             availability.CreateAvailability(professional, start, start.AddMinutes(45));
-            return booking.BookAppointment(person, professional, start, BookingMethod.InClinic, type);
+            return booking.BookAppointment(person, professional, start, type);
         }
 
         var past = Book(patient, 101, today.AddDays(-1).AddHours(9), "Cardiology");
@@ -58,7 +58,7 @@ internal static class CalendarExportTests
         ExpectUids(service.Export(new AppointmentExportFilter.Patient(patient.Id)), sameDay, future);
         Check(availability.SearchAvailability(101, cancelled.DateTime.Date).Contains(cancelled.DateTime),
             "Cancelled booking releases its slot");
-        var replacement = booking.BookAppointment(otherPatient, 101, cancelled.DateTime, BookingMethod.ByPhone);
+        var replacement = booking.BookAppointment(otherPatient, 101, cancelled.DateTime);
         Check(replacement.CalendarUid != cancelled.CalendarUid, "Replacement booking gets a new UID");
         Reject<ArgumentException>(() => service.Export(new AppointmentExportFilter.Patient(0)));
         Reject<ArgumentException>(() => service.Export(new AppointmentExportFilter.Referral(" ")));

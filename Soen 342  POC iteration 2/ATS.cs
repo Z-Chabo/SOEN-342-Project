@@ -279,6 +279,9 @@ public class Program
                 case "14":
                     RunAction(() => RemoveWaitlistEntry(waitlistService));
                     break;
+                case "15":
+                    RunAction(() => RegisterPatientArrival(appointmentService, availabilityService));
+                    break;
                 default:
                     Console.WriteLine("Choose an option shown for your role.");
                     break;
@@ -302,7 +305,7 @@ public class Program
             Console.Write("Choose an option: ");
             return;
         }
-        Console.WriteLine("  1. Book an appointment\n  2. Search for availability\n  3. Cancel an appointment\n  4. Reschedule an appointment\n  5. Create availability\n  6. Import availability from CSV\n  7. Export availability to CSV\n  8. Register a patient\n  9. Find or list patients\n  10. Export appointments to iCalendar\n  11. List user accounts\n  12. View waitlist\n  13. Change waitlist order\n  14. Remove waitlist entry\n  0. Log out\n");
+        Console.WriteLine("  1. Book an appointment\n  2. Search for availability\n  3. Cancel an appointment\n  4. Reschedule an appointment\n  5. Create availability\n  6. Import availability from CSV\n  7. Export availability to CSV\n  8. Register a patient\n  9. Find or list patients\n  10. Export appointments to iCalendar\n  11. List user accounts\n  12. View waitlist\n  13. Change waitlist order\n  14. Remove waitlist entry\n  15. Register patient arrival\n  0. Log out\n");
         Console.Write("Choose an option: ");
     }
 
@@ -328,8 +331,7 @@ public class Program
                 ? $"Professional ID {appointment.ProfessionalId}"
                 : $"{professional.Title} {professional.FirstName} {professional.LastName}";
             Console.WriteLine($"  ID: {appointment.Id}  |  With: {with}  |  " +
-                $"{appointment.DateTime:yyyy-MM-dd HH:mm} - {appointment.End:HH:mm}  |  " +
-                $"{(appointment.Method == BookingMethod.ByPhone ? "By phone" : "In person")}");
+                $"{appointment.DateTime:yyyy-MM-dd HH:mm} - {appointment.End:HH:mm}");
         }
     }
 
@@ -364,6 +366,57 @@ public class Program
             catch (OverflowException) { Console.WriteLine("Enter a numeric appointment ID in the valid range.\n"); }
             catch (ArgumentException error) { Console.WriteLine(error.Message + " Try again.\n"); }
         }
+    }
+
+    private static void RegisterPatientArrival(AppointmentService appointments,
+        AvailabilityService availability)
+    {
+        DateTime today = DateTime.Today;
+        Appointment[] todaysAppointments = appointments.GetAppointmentsForDate(today);
+        Console.WriteLine($"\n--- Appointments for {today:yyyy-MM-dd} ---\n");
+        if (todaysAppointments.Length == 0)
+        {
+            Console.WriteLine("There are no booked appointments today.\n");
+            return;
+        }
+
+        for (int index = 0; index < todaysAppointments.Length; index++)
+        {
+            Appointment appointment = todaysAppointments[index];
+            var professional = availability.FindProfessionalById(appointment.ProfessionalId);
+            string clinician = professional is null ? $"Professional ID {appointment.ProfessionalId}" :
+                $"{professional.Title} {professional.FirstName} {professional.LastName}";
+            string arrival = appointment.Arrived
+                ? $"Arrived at {appointment.ArrivalTime:HH:mm}"
+                : "Not arrived";
+            Console.WriteLine($"  {index + 1}. {appointment.Patient.Name}  |  " +
+                $"{appointment.DateTime:HH:mm}  |  {clinician}  |  {arrival}");
+        }
+
+        int selection;
+        while (true)
+        {
+            if (int.TryParse(ReadRequired("Select an appointment number (0 to cancel): "), out selection)
+                && selection >= 0 && selection <= todaysAppointments.Length) break;
+            Console.WriteLine($"Enter a number from 0 to {todaysAppointments.Length}.");
+        }
+        if (selection == 0 || selection > todaysAppointments.Length) return;
+        Appointment selected = todaysAppointments[selection - 1];
+        if (selected.Arrived)
+        {
+            Console.WriteLine("Arrival has already been recorded for this appointment.\n");
+            return;
+        }
+
+        Console.WriteLine($"Register {selected.Patient.Name} as arrived for the {selected.DateTime:HH:mm} appointment?");
+        if (!string.Equals(ReadRequired("Confirm (y/n): "), "y", StringComparison.OrdinalIgnoreCase))
+        {
+            Console.WriteLine("Arrival was not recorded.\n");
+            return;
+        }
+
+        Appointment arrivedAppointment = appointments.RegisterArrival(selected.Id);
+        Console.WriteLine($"Arrival recorded at {arrivedAppointment.ArrivalTime:HH:mm}.\n");
     }
 
     private static void ShowDoctorAvailabilities(AvailabilityService availability, UserAccount user)
@@ -412,8 +465,7 @@ public class Program
         Console.WriteLine($"\n--- Booked appointments for {doctorName} ---\n");
         foreach (var appointment in booked)
             Console.WriteLine($"  ID: {appointment.Id}  |  Patient: {appointment.Patient.Name}  |  " +
-                $"{appointment.DateTime:yyyy-MM-dd HH:mm} - {appointment.End:HH:mm}  |  " +
-                $"{(appointment.Method == BookingMethod.ByPhone ? "By phone" : "In person")}");
+                $"{appointment.DateTime:yyyy-MM-dd HH:mm} - {appointment.End:HH:mm}");
     }
 
     private static void FinalizeAppointment(AppointmentService service, AvailabilityService availability,
@@ -769,10 +821,9 @@ public class Program
             OfferWaitlist(availability, waitlist, patient);
             return;
         }
-        BookingMethod method = ReadBookingMethod();
         Console.Write("Referral type (blank if none): ");
         string referralType = Console.ReadLine()?.Trim() ?? throw new OperationCanceledException();
-        var appointment = appointments.BookAppointment(patient, professionalId, requestedTime, method, referralType);
+        var appointment = appointments.BookAppointment(patient, professionalId, requestedTime, referralType);
         Console.WriteLine($"\nAppointment booked.\nAppointment ID: {appointment.Id}\nPatient: {appointment.Patient.Name}\nTime: {appointment.DateTime:yyyy-MM-dd HH:mm}\n");
     }
 
@@ -997,18 +1048,6 @@ public class Program
             if (int.TryParse(ReadRequired(prompt), out int value) && value > 0) return value;
             Console.WriteLine("Enter a positive whole number.");
         }
-    }
-
-    private static BookingMethod ReadBookingMethod()
-    {
-        string method;
-        while (true)
-        {
-            method = ReadRequired("Booking method (1 = in clinic, 2 = by phone): ");
-            if (method == "1" || method == "2") break;
-            Console.WriteLine("Select 1 or 2.");
-        }
-        return method == "1" ? BookingMethod.InClinic : BookingMethod.ByPhone;
     }
 
     private static void ReschedulePatientAppointment(AvailabilityService availability,

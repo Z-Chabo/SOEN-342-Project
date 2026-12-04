@@ -19,10 +19,10 @@ internal static class FinalizationTests
                 command.CommandText = @"
                     INSERT INTO Patients VALUES (1, 'Test patient');
                     INSERT INTO MedicalProfessionals VALUES (1, 'Test', 'Doctor', 'Dr', 'General');
-                    INSERT INTO Appointments (Id,PatientId,ProfessionalId,Start,End,Status,Method)
-                    VALUES (1,1,1,'2030-01-01T09:00:00','2030-01-01T10:00:00',0,0),
-                           (2,1,1,'2030-01-02T09:00:00','2030-01-02T10:00:00',1,0),
-                           (3,1,1,'2030-01-03T09:00:00','2030-01-03T10:00:00',0,0);";
+                    INSERT INTO Appointments (Id,PatientId,ProfessionalId,Start,End,Status)
+                    VALUES (1,1,1,'2030-01-01T09:00:00','2030-01-01T10:00:00',0),
+                           (2,1,1,'2030-01-02T09:00:00','2030-01-02T10:00:00',1),
+                           (3,1,1,'2030-01-03T09:00:00','2030-01-03T10:00:00',0);";
                 command.ExecuteNonQuery();
             }
             var initializer = new DatabaseInitializer(database, schemaPath);

@@ -62,6 +62,6 @@ public sealed class AvailabilityGateway : GatewayBase
 
     private static AvailabilityRecord Read(SqliteDataReader r) =>
         new(r.GetInt64(0), r.GetInt64(1), Parse(r.GetString(2)), Parse(r.GetString(3)));
-    private static string Format(DateTime value) => value.ToString("O", CultureInfo.InvariantCulture);
+    private static string Format(DateTime value) => value.ToString("yyyy-MM-dd'T'HH:mm", CultureInfo.InvariantCulture);
     private static DateTime Parse(string value) => DateTime.Parse(value, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind);
 }
