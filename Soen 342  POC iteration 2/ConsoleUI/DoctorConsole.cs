@@ -89,18 +89,14 @@ public partial class Program
             availability.FindProfessionalById(professionalId) is null)
             throw new InvalidOperationException("Only a doctor linked to a professional record can view patient files.");
         Console.WriteLine("\n--- View patient files ---\n");
-        Console.Write("Search patient by name (partial name is okay): ");
-        string? search = Console.ReadLine();
-        if (search is null) throw new OperationCanceledException();
-        var matches = patients.SearchByName(search);
+        var matches = SearchPatients(patients);
+        if (matches is null) return;
         if (matches.Count == 0)
         {
             Console.WriteLine("\nNo matching patients found.\n");
             return;
         }
-        Console.WriteLine("\nMatching patients:\n");
-        foreach (var patient in matches)
-            Console.WriteLine($"  Patient ID: {patient.Id}  |  {patient.Name}");
+        ShowPatientSearchResults(matches);
         Console.WriteLine("\nEnter 0 to return.\n");
         Patient? selectedPatient = null;
         while (selectedPatient is null)
