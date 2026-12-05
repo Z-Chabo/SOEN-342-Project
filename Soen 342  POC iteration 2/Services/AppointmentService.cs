@@ -6,13 +6,16 @@ public class AppointmentService
     private readonly AvailabilityService availabilityService;
     private readonly ScheduleState state;
     private readonly AppointmentMapper? mapper;
+    private readonly ReferralService? referrals;
 
-    public AppointmentService(AvailabilityService availabilityService, AppointmentMapper? mapper = null)
+    public AppointmentService(AvailabilityService availabilityService, AppointmentMapper? mapper = null,
+        ReferralService? referrals = null)
     {
         ArgumentNullException.ThrowIfNull(availabilityService);
         this.availabilityService = availabilityService;
         state = availabilityService.State;
         this.mapper = mapper;
+        this.referrals = referrals;
         if (mapper is not null) state.Appointments.AddRange(mapper.FindAll());
     }
 
@@ -21,7 +24,7 @@ public class AppointmentService
         Patient patient,
         int professionalId,
         DateTime requestedTime,
-        string? referralType = null)
+        int? referralId = null)
     {
         ArgumentNullException.ThrowIfNull(patient);
         if (patient.Id <= 0 || string.IsNullOrWhiteSpace(patient.Name))
@@ -36,6 +39,13 @@ public class AppointmentService
             // patient or replace a registered patient's details through booking.
             patient = state.Patients.Find(p => p.Id == patient.Id)
                 ?? throw new ArgumentException("Patient is not registered.", nameof(patient));
+
+            if (referralId is int selectedReferral)
+            {
+                Referral? linkedReferral = referrals?.FindById(selectedReferral);
+                if (linkedReferral is null || linkedReferral.PatientId != patient.Id)
+                    throw new ArgumentException("The referral does not belong to this patient.", nameof(referralId));
+            }
 
             // Indirectly use Search Availability.
             var available = availabilityService.SearchAvailability(
@@ -57,7 +67,7 @@ public class AppointmentService
                 DateTime = requestedTime,
                 End = selectedSlot.End,
                 ClinicLocationId = selectedSlot.ClinicLocationId,
-                ReferralType = string.IsNullOrWhiteSpace(referralType) ? null : referralType.Trim()
+                ReferralId = referralId
             };
 
             if (mapper is not null) appointment = mapper.Save(appointment);
@@ -136,7 +146,7 @@ public class AppointmentService
 
             // Book the replacement first, preserving the original if booking fails.
             Appointment replacement = BookAppointment(current.Patient, professionalId,
-                requestedTime, current.ReferralType);
+                requestedTime, current.ReferralId);
             current.Status = AppointmentStatus.Cancelled;
             try
             {

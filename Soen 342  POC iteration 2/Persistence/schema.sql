@@ -47,6 +47,23 @@ CREATE TABLE IF NOT EXISTS ClinicLocations (
     Name TEXT NOT NULL COLLATE NOCASE UNIQUE CHECK (length(trim(Name)) > 0)
 );
 
+CREATE TABLE IF NOT EXISTS Referrals (
+    Id INTEGER PRIMARY KEY AUTOINCREMENT,
+    PatientId INTEGER NOT NULL,
+    ReferringProfessionalId INTEGER NULL,
+    ReferringProfessionalName TEXT NOT NULL CHECK (length(trim(ReferringProfessionalName)) > 0),
+    RequestedSpecialty TEXT NULL,
+    RequestedProfessionalName TEXT NULL,
+    ClinicalReason TEXT NOT NULL CHECK (length(trim(ClinicalReason)) > 0),
+    Priority TEXT NOT NULL CHECK (length(trim(Priority)) > 0),
+    Status TEXT NOT NULL DEFAULT 'Pending' CHECK (length(trim(Status)) > 0),
+    FOREIGN KEY (PatientId) REFERENCES Patients(Id) ON DELETE CASCADE,
+    FOREIGN KEY (ReferringProfessionalId) REFERENCES MedicalProfessionals(Id),
+    CHECK (RequestedSpecialty IS NOT NULL OR RequestedProfessionalName IS NOT NULL)
+);
+
+CREATE INDEX IF NOT EXISTS IX_Referrals_Patient ON Referrals (PatientId, Id);
+
 CREATE TABLE IF NOT EXISTS ProfessionalClinicLocation (
     ProfessionalId INTEGER NOT NULL,
     ClinicLocationId INTEGER NOT NULL,
@@ -78,6 +95,7 @@ CREATE TABLE IF NOT EXISTS Appointments (
     End TEXT NOT NULL,
     ClinicLocationId INTEGER NOT NULL,
     ReferralType TEXT NULL,
+    ReferralId INTEGER NULL,
     Status INTEGER NOT NULL DEFAULT 0 CHECK (Status IN (0, 1, 2)),
     Arrived INTEGER NOT NULL DEFAULT 0 CHECK (Arrived IN (0, 1)),
     ArrivalTime TEXT NULL,
@@ -89,6 +107,7 @@ CREATE TABLE IF NOT EXISTS Appointments (
     FOREIGN KEY (PatientId) REFERENCES Patients(Id),
     FOREIGN KEY (ProfessionalId) REFERENCES MedicalProfessionals(Id),
     FOREIGN KEY (ClinicLocationId) REFERENCES ClinicLocations(Id),
+    FOREIGN KEY (ReferralId) REFERENCES Referrals(Id),
     CHECK (julianday(End) > julianday(Start))
 );
 

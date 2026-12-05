@@ -9,6 +9,7 @@ public class Appointment
     public DateTime DateTime { get; init; }
     public DateTime End { get; init; }
     public string? ReferralType { get; init; }
+    public int? ReferralId { get; init; }
     public AppointmentStatus Status { get; internal set; } = AppointmentStatus.Booked;
     public bool Arrived { get; internal set; }
     public DateTime? ArrivalTime { get; internal set; }

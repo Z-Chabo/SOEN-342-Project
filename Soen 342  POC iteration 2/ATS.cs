@@ -14,11 +14,13 @@ public partial class Program
         var clinicLocationService = new ClinicLocationService(clinicLocationMapper);
         var appointmentMapper = new AppointmentMapper(new AppointmentGateway(databaseConnection), patientMapper);
         AvailabilityService availabilityService = new(null, professionalMapper, availabilityMapper, clinicLocationService);
-        AppointmentService appointmentService = new(availabilityService, appointmentMapper);
         PatientService patientService = new(availabilityService, patientMapper);
+        var referralMapper = new ReferralMapper(new ReferralGateway(databaseConnection));
+        var referralService = new ReferralService(patientService, availabilityService, referralMapper);
+        AppointmentService appointmentService = new(availabilityService, appointmentMapper, referralService);
         var waitlistMapper = new WaitlistMapper(new WaitlistGateway(databaseConnection), patientMapper);
         WaitlistService waitlistService = new(availabilityService, waitlistMapper);
-        AppointmentExportService exportService = new(availabilityService, new IcalNetExportGateway());
+        AppointmentExportService exportService = new(availabilityService, new IcalNetExportGateway(), referrals: referralService);
         var authenticationService = new AuthenticationService(new UserGateway(databaseConnection), patientService,
             professionalMapper);
         Console.WriteLine("\n=== Appointment Management ===\n");
@@ -28,7 +30,7 @@ public partial class Program
             UserAccount? currentUser = Authenticate(authenticationService);
             if (currentUser is null) return;
             RunMenu(currentUser, availabilityService, appointmentService, patientService,
-                exportService, authenticationService, waitlistService);
+                exportService, authenticationService, waitlistService, referralService);
         }
     }
 }

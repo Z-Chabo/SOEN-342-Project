@@ -50,11 +50,13 @@ public static class CalendarExportConsole
             }
             if (selection == "3")
             {
-                string referral = Read("Referral type: ");
+                Console.WriteLine("Available referral specialties:");
+                foreach (string specialty in service.GetReferralSpecialties()) Console.WriteLine($"  {specialty}");
+                string referral = Read("Referral specialty: ");
                 while (string.IsNullOrWhiteSpace(referral))
                 {
-                    Console.WriteLine("Referral type is required.");
-                    referral = Read("Referral type: ");
+                    Console.WriteLine("Referral specialty is required.");
+                    referral = Read("Referral specialty: ");
                 }
                 filter = new AppointmentExportFilter.Referral(referral);
                 break;
