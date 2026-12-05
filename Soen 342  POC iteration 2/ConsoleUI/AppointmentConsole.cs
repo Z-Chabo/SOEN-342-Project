@@ -72,7 +72,7 @@ public partial class Program
 
     private static void BookAppointment(AvailabilityService availability,
         AppointmentService appointments, PatientService patients, WaitlistService waitlist,
-        UserAccount? patientAccount = null)
+        UserAccount? patientAccount = null, ReferralService? referrals = null)
     {
         Console.WriteLine("\n--- Book an appointment ---\n");
         Patient? patient = SelectPatient(patients, patientAccount);
@@ -82,10 +82,25 @@ public partial class Program
             OfferWaitlist(availability, waitlist, patient);
             return;
         }
-        Console.Write("Referral type (blank if none): ");
-        string referralType = Console.ReadLine()?.Trim() ?? throw new OperationCanceledException();
-        var appointment = appointments.BookAppointment(patient, professionalId, requestedTime, referralType);
+        int? referralId = SelectAppointmentReferral(referrals, patient.Id);
+        var appointment = appointments.BookAppointment(patient, professionalId, requestedTime, referralId);
         Console.WriteLine($"\nAppointment booked.\nAppointment ID: {appointment.Id}\nPatient: {appointment.Patient.Name}\nTime: {appointment.DateTime:yyyy-MM-dd HH:mm}\nClinic: {ClinicName(availability, appointment.ClinicLocationId)}\n");
+    }
+
+    private static int? SelectAppointmentReferral(ReferralService? referrals, int patientId)
+    {
+        var choices = referrals?.GetForPatient(patientId) ?? Array.Empty<Referral>();
+        if (choices.Length == 0) return null;
+        Console.WriteLine("\nAvailable referrals:");
+        foreach (var referral in choices)
+            Console.WriteLine($"  {referral.Id}. {referral.RequestedSpecialty ?? referral.RequestedProfessionalName} ({referral.Status})");
+        while (true)
+        {
+            string input = ReadRequired("Referral ID to link (blank for none): ");
+            if (input.Length == 0) return null;
+            if (int.TryParse(input, out int id) && choices.Any(r => r.Id == id)) return id;
+            Console.WriteLine("Choose a listed referral ID, or leave blank.");
+        }
     }
 
     private static void ReschedulePatientAppointment(AvailabilityService availability,

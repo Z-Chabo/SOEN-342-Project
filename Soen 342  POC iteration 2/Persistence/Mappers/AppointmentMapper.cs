@@ -22,7 +22,7 @@ public sealed class AppointmentMapper
         long id;
         if (appointment.Id == 0)
             id = gateway.Insert(appointment.Patient.Id, appointment.ProfessionalId,
-                appointment.DateTime, appointment.End, appointment.ReferralType,
+                appointment.DateTime, appointment.End, appointment.ReferralType, appointment.ReferralId,
                 (int)appointment.Status, appointment.Arrived, appointment.ArrivalTime,
                 appointment.ClinicLocationId,
                 connection, transaction, appointment.AdditionalNotes,
@@ -31,7 +31,7 @@ public sealed class AppointmentMapper
         else
         {
             if (gateway.Update(appointment.Id, appointment.Patient.Id, appointment.ProfessionalId,
-                    appointment.DateTime, appointment.End, appointment.ReferralType,
+                    appointment.DateTime, appointment.End, appointment.ReferralType, appointment.ReferralId,
                     (int)appointment.Status, appointment.Arrived, appointment.ArrivalTime,
                     appointment.ClinicLocationId,
                     connection, transaction, appointment.AdditionalNotes,
@@ -45,7 +45,7 @@ public sealed class AppointmentMapper
         {
             Id = checked((int)id), Patient = appointment.Patient,
             ProfessionalId = appointment.ProfessionalId, DateTime = appointment.DateTime,
-            End = appointment.End, ReferralType = appointment.ReferralType,
+            End = appointment.End, ReferralType = appointment.ReferralType, ReferralId = appointment.ReferralId,
             Status = appointment.Status,
             Arrived = appointment.Arrived, ArrivalTime = appointment.ArrivalTime,
             ClinicLocationId = appointment.ClinicLocationId,
@@ -95,7 +95,7 @@ public sealed class AppointmentMapper
         {
             Id = checked((int)row.Id), Patient = patient,
             ProfessionalId = checked((int)row.ProfessionalId), DateTime = row.Start,
-            End = row.End, ReferralType = row.ReferralType,
+            End = row.End, ReferralType = row.ReferralType, ReferralId = row.ReferralId is long rid ? checked((int)rid) : null,
             Status = (AppointmentStatus)row.Status,
             Arrived = row.Arrived, ArrivalTime = row.ArrivalTime,
             ClinicLocationId = checked((int)row.ClinicLocationId),
