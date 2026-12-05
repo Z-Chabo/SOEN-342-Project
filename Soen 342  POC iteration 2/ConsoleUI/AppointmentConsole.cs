@@ -43,7 +43,8 @@ public partial class Program
                 ? $"Arrived at {appointment.ArrivalTime:HH:mm}"
                 : "Not arrived";
             Console.WriteLine($"  {index + 1}. {appointment.Patient.Name}  |  " +
-                $"{appointment.DateTime:HH:mm}  |  {clinician}  |  {arrival}");
+                $"{appointment.DateTime:HH:mm}  |  {clinician}  |  " +
+                $"{ClinicName(availability, appointment.ClinicLocationId)}  |  {arrival}");
         }
         int selection;
         while (true)
@@ -84,7 +85,7 @@ public partial class Program
         Console.Write("Referral type (blank if none): ");
         string referralType = Console.ReadLine()?.Trim() ?? throw new OperationCanceledException();
         var appointment = appointments.BookAppointment(patient, professionalId, requestedTime, referralType);
-        Console.WriteLine($"\nAppointment booked.\nAppointment ID: {appointment.Id}\nPatient: {appointment.Patient.Name}\nTime: {appointment.DateTime:yyyy-MM-dd HH:mm}\n");
+        Console.WriteLine($"\nAppointment booked.\nAppointment ID: {appointment.Id}\nPatient: {appointment.Patient.Name}\nTime: {appointment.DateTime:yyyy-MM-dd HH:mm}\nClinic: {ClinicName(availability, appointment.ClinicLocationId)}\n");
     }
 
     private static void ReschedulePatientAppointment(AvailabilityService availability,
@@ -92,11 +93,11 @@ public partial class Program
     {
         if (user.PatientId is not int patientId)
             throw new InvalidOperationException("This account is not linked to a patient record.");
-        var current = SelectBookedAppointment(appointments.GetAppointmentsForPatient(patientId), "your");
+        var current = SelectBookedAppointment(appointments.GetAppointmentsForPatient(patientId), "your", availability);
         if (current is null || !TrySelectAvailableSlot(availability, out int professionalId, out DateTime newTime,
             "Choose a replacement appointment")) return;
         var replacement = appointments.RescheduleAppointment(current.Id, professionalId, newTime);
-        Console.WriteLine($"\nAppointment {current.Id} was cancelled and replaced.\nNew appointment ID: {replacement.Id}\nNew time: {replacement.DateTime:yyyy-MM-dd HH:mm}\n");
+        Console.WriteLine($"\nAppointment {current.Id} was cancelled and replaced.\nNew appointment ID: {replacement.Id}\nNew time: {replacement.DateTime:yyyy-MM-dd HH:mm}\nClinic: {ClinicName(availability, replacement.ClinicLocationId)}\n");
     }
 
     private static void RescheduleAdminAppointment(AvailabilityService availability,
@@ -107,14 +108,15 @@ public partial class Program
         Patient? patient = SelectPatient(patients);
         if (patient is null) return;
         Console.WriteLine($"\nSelected patient: {patient.Name}\n");
-        var current = SelectBookedAppointment(appointments.GetAppointmentsForPatient(patient.Id), patient.Name + "'s");
+        var current = SelectBookedAppointment(appointments.GetAppointmentsForPatient(patient.Id), patient.Name + "'s", availability);
         if (current is null || !TrySelectAvailableSlot(availability, out int professionalId, out DateTime newTime,
             "Choose a replacement appointment")) return;
         var replacement = appointments.RescheduleAppointment(current.Id, professionalId, newTime);
-        Console.WriteLine($"\nAppointment {current.Id} was cancelled and replaced.\nNew appointment ID: {replacement.Id}\nNew time: {replacement.DateTime:yyyy-MM-dd HH:mm}\n");
+        Console.WriteLine($"\nAppointment {current.Id} was cancelled and replaced.\nNew appointment ID: {replacement.Id}\nNew time: {replacement.DateTime:yyyy-MM-dd HH:mm}\nClinic: {ClinicName(availability, replacement.ClinicLocationId)}\n");
     }
 
-    private static Appointment? SelectBookedAppointment(Appointment[] appointments, string owner)
+    private static Appointment? SelectBookedAppointment(Appointment[] appointments, string owner,
+        AvailabilityService availability)
     {
         var booked = appointments.Where(a => a.Status == AppointmentStatus.Booked)
             .OrderBy(a => a.DateTime).ToArray();
@@ -126,7 +128,7 @@ public partial class Program
         Console.WriteLine("\n--- Select the appointment to reschedule ---\n");
         Console.WriteLine("Enter the appointment ID to cancel and replace with a new appointment:\n");
         foreach (var appointment in booked)
-            Console.WriteLine($"  Appointment ID: {appointment.Id}  |  {appointment.DateTime:yyyy-MM-dd HH:mm} - {appointment.End:HH:mm}  |  Professional ID: {appointment.ProfessionalId}");
+            Console.WriteLine($"  Appointment ID: {appointment.Id}  |  {appointment.DateTime:yyyy-MM-dd HH:mm} - {appointment.End:HH:mm}  |  Professional ID: {appointment.ProfessionalId}  |  {ClinicName(availability, appointment.ClinicLocationId)}");
         while (true)
         {
             Console.Write("\nAppointment ID to cancel (0 to return): ");

@@ -1,9 +1,9 @@
-Professional ID,First Name,Last Name,Title,Specialty,Date,Start,End
-1,Amélie,Tremblay,Dr.,Family Medicine,2026-11-02,09:00,09:30
-1,Amélie,Tremblay,Dr.,Family Medicine,2026-11-02,09:30,10:00
-2,Marc,Bouchard,Dr.,Cardiology,2026-11-02,10:00,11:00
-3,Sophie,Gagnon,Nurse Practitioner,Primary Care,2026-11-02,11:00,11:30
-4,Nadia,Haddad,Dr.,Dermatology,2026-11-03,13:00,13:30
-4,Nadia,Haddad,Dr.,Dermatology,2026-11-03,13:30,14:00
-5,David,Roy,Dr.,Orthopedics,2026-11-04,08:00,08:45
-2,Marc,Bouchard,Dr.,Cardiology,2026-11-04,14:00,15:00
+Professional ID,First Name,Last Name,Title,Specialty,Date,Start,End,Clinic Name
+1,Amélie,Tremblay,Dr.,Family Medicine,2026-11-02,09:00,09:30,Downtown Clinic
+1,Amélie,Tremblay,Dr.,Family Medicine,2026-11-02,09:30,10:00,Downtown Clinic
+2,Marc,Bouchard,Dr.,Cardiology,2026-11-02,10:00,11:00,Downtown Clinic
+3,Sophie,Gagnon,Nurse Practitioner,Primary Care,2026-11-02,11:00,11:30,Downtown Clinic
+4,Nadia,Haddad,Dr.,Dermatology,2026-11-03,13:00,13:30,Downtown Clinic
+4,Nadia,Haddad,Dr.,Dermatology,2026-11-03,13:30,14:00,Downtown Clinic
+5,David,Roy,Dr.,Orthopedics,2026-11-04,08:00,08:45,Westside Clinic
+2,Marc,Bouchard,Dr.,Cardiology,2026-11-04,14:00,15:00,Downtown Clinic

@@ -39,8 +39,8 @@ public static class CsvExport
                 var availabilities = service.GetAllAvailabilities();
                 using (var writer = new StreamWriter(path, false, new UTF8Encoding(false)))
                 {
-                    writer.WriteLine("Professional ID,First Name,Last Name,Title,Specialty,Date,Start,End");
-                    foreach (var (slot, professional) in availabilities)
+                    writer.WriteLine("Professional ID,First Name,Last Name,Title,Specialty,Date,Start,End,Clinic Name");
+                    foreach (var (slot, professional, clinic) in availabilities)
                     {
                         string[] fields =
                         {
@@ -51,7 +51,8 @@ public static class CsvExport
                             professional?.Specialty ?? "",
                             slot.Start.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                             slot.Start.ToString("HH:mm", CultureInfo.InvariantCulture),
-                            slot.End.ToString("HH:mm", CultureInfo.InvariantCulture)
+                            slot.End.ToString("HH:mm", CultureInfo.InvariantCulture),
+                            clinic?.Name ?? ""
                         };
                         writer.WriteLine(string.Join(",", fields.Select(EscapeField)));
                     }

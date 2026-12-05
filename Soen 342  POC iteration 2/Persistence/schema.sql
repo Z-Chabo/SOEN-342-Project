@@ -42,12 +42,27 @@ CREATE TABLE IF NOT EXISTS MedicalProfessionals (
     Specialty TEXT NOT NULL CHECK (length(trim(Specialty)) > 0)
 );
 
+CREATE TABLE IF NOT EXISTS ClinicLocations (
+    Id INTEGER PRIMARY KEY AUTOINCREMENT,
+    Name TEXT NOT NULL COLLATE NOCASE UNIQUE CHECK (length(trim(Name)) > 0)
+);
+
+CREATE TABLE IF NOT EXISTS ProfessionalClinicLocation (
+    ProfessionalId INTEGER NOT NULL,
+    ClinicLocationId INTEGER NOT NULL,
+    PRIMARY KEY (ProfessionalId, ClinicLocationId),
+    FOREIGN KEY (ProfessionalId) REFERENCES MedicalProfessionals(Id) ON DELETE CASCADE,
+    FOREIGN KEY (ClinicLocationId) REFERENCES ClinicLocations(Id) ON DELETE CASCADE
+);
+
 CREATE TABLE IF NOT EXISTS Availabilities (
     Id INTEGER PRIMARY KEY AUTOINCREMENT,
     ProfessionalId INTEGER NOT NULL,
     Start TEXT NOT NULL,
     End TEXT NOT NULL,
+    ClinicLocationId INTEGER NOT NULL,
     FOREIGN KEY (ProfessionalId) REFERENCES MedicalProfessionals(Id),
+    FOREIGN KEY (ClinicLocationId) REFERENCES ClinicLocations(Id),
     CHECK (julianday(End) > julianday(Start)),
     UNIQUE (ProfessionalId, Start)
 );
@@ -61,6 +76,7 @@ CREATE TABLE IF NOT EXISTS Appointments (
     ProfessionalId INTEGER NOT NULL,
     Start TEXT NOT NULL,
     End TEXT NOT NULL,
+    ClinicLocationId INTEGER NOT NULL,
     ReferralType TEXT NULL,
     Status INTEGER NOT NULL DEFAULT 0 CHECK (Status IN (0, 1, 2)),
     Arrived INTEGER NOT NULL DEFAULT 0 CHECK (Arrived IN (0, 1)),
@@ -72,6 +88,7 @@ CREATE TABLE IF NOT EXISTS Appointments (
     FollowUpRequirements TEXT NULL,
     FOREIGN KEY (PatientId) REFERENCES Patients(Id),
     FOREIGN KEY (ProfessionalId) REFERENCES MedicalProfessionals(Id),
+    FOREIGN KEY (ClinicLocationId) REFERENCES ClinicLocations(Id),
     CHECK (julianday(End) > julianday(Start))
 );
 

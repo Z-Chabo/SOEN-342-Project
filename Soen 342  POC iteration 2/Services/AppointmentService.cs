@@ -47,14 +47,16 @@ public class AppointmentService
                     "The requested appointment is unavailable.");
             }
 
+            Availability selectedSlot = state.Availabilities.Single(a =>
+                a.ProfessionalId == professionalId && a.Start == requestedTime);
             Appointment appointment = new Appointment
             {
                 Id = mapper is null ? state.Appointments.Count + 1 : 0,
                 Patient = patient,
                 ProfessionalId = professionalId,
                 DateTime = requestedTime,
-                End = state.Availabilities.Single(a =>
-                    a.ProfessionalId == professionalId && a.Start == requestedTime).End,
+                End = selectedSlot.End,
+                ClinicLocationId = selectedSlot.ClinicLocationId,
                 ReferralType = string.IsNullOrWhiteSpace(referralType) ? null : referralType.Trim()
             };
 
