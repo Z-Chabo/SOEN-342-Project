@@ -52,14 +52,14 @@ public sealed class ResourceGateway : GatewayBase
         return result;
     }
 
-    public void Allocate(int appointmentId, int resourceId, SqliteConnection db, SqliteTransaction tx, bool automatic = false)
+    public bool Allocate(int appointmentId, int resourceId, SqliteConnection db, SqliteTransaction tx, bool automatic = false)
     {
         using var cmd = CreateCommand(db, tx, "INSERT OR IGNORE INTO AppointmentResource(AppointmentId,ResourceId,IsAutomatic) VALUES($appointment,$resource,$automatic);");
         cmd.Parameters.AddWithValue("$appointment", appointmentId); cmd.Parameters.AddWithValue("$resource", resourceId);
-        cmd.Parameters.AddWithValue("$automatic", automatic ? 1 : 0); cmd.ExecuteNonQuery();
+        cmd.Parameters.AddWithValue("$automatic", automatic ? 1 : 0); return cmd.ExecuteNonQuery() > 0;
     }
 
-    public void Remove(int appointmentId, int resourceId) => WithConnection(null, null, (db, tx) =>
+    public int Remove(int appointmentId, int resourceId) => WithConnection(null, null, (db, tx) =>
     {
         using var cmd = CreateCommand(db, tx, "DELETE FROM AppointmentResource WHERE AppointmentId=$appointment AND ResourceId=$resource;");
         cmd.Parameters.AddWithValue("$appointment", appointmentId); cmd.Parameters.AddWithValue("$resource", resourceId); return cmd.ExecuteNonQuery();

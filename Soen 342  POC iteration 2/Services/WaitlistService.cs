@@ -51,6 +51,7 @@ public sealed class WaitlistService
             if (mapper is not null) mapper.Save(entry);
             else entry.Id = state.WaitlistEntries.Select(e => e.Id).DefaultIfEmpty().Max() + 1;
             state.WaitlistEntries.Add(entry);
+            AuditService.Record("Added waitlist entry", entry.Id);
             return entry;
         }
     }
@@ -74,6 +75,7 @@ public sealed class WaitlistService
             ordered.Remove(entry);
             ordered.Insert(newPosition - 1, entry);
             SaveOrder(ordered);
+            AuditService.Record("Reordered waitlist entry", entryId);
         }
     }
 
@@ -87,6 +89,7 @@ public sealed class WaitlistService
             if (mapper is not null) mapper.Delete(entry);
             state.WaitlistEntries.Remove(entry);
             SaveOrder(state.WaitlistEntries.OrderBy(e => e.QueuePosition).ThenBy(e => e.Id).ToList());
+            AuditService.Record("Removed waitlist entry", entryId);
         }
     }
 

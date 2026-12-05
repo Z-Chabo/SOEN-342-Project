@@ -26,10 +26,12 @@ public sealed class ReferralService
             throw new ArgumentException("Enter a requested specialty or a requested professional.");
         reason = Clean(reason) ?? throw new ArgumentException("Clinical reason is required.");
         priority = Clean(priority) ?? "Normal";
-        return mapper.Save(new Referral { PatientId = patient.Id, ReferringProfessionalId = referringProfessionalId,
+        var saved = mapper.Save(new Referral { PatientId = patient.Id, ReferringProfessionalId = referringProfessionalId,
             ReferringProfessionalName = referrer, RequestedSpecialty = specialty,
             RequestedProfessionalName = requestedProfessional, ClinicalReason = reason,
             Priority = priority, Status = "Pending" });
+        AuditService.Record("Created referral", saved.Id);
+        return saved;
     }
 
     public Referral CreateByDoctor(int patientId, int professionalId, string? specialty,
@@ -50,7 +52,7 @@ public sealed class ReferralService
             ?? throw new ArgumentException("Referral was not found for this patient.");
         string normalized = new[] { "Pending", "Accepted", "Rejected", "Completed" }
             .First(s => s.Equals(status, StringComparison.OrdinalIgnoreCase));
-        mapper.UpdateStatus(referral, normalized); referral.Status = normalized; return referral;
+        mapper.UpdateStatus(referral, normalized); referral.Status = normalized; AuditService.Record("Updated referral", referral.Id); return referral;
     }
     private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }

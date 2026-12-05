@@ -14,7 +14,9 @@ public sealed class ResourceService
         if (string.IsNullOrWhiteSpace(name)) throw new ArgumentException("Resource name is required.");
         if (!Enum.IsDefined(type)) throw new ArgumentException("Invalid resource type.");
         if (availability.FindClinicLocationById(clinicId) is null) throw new ArgumentException("Clinic was not found.");
-        return gateway.Insert(name.Trim(), type, clinicId);
+        var created = gateway.Insert(name.Trim(), type, clinicId);
+        AuditService.Record("Created resource", created.ResourceId);
+        return created;
     }
     public Resource[] GetForClinic(int clinicId) => gateway.Select(clinicId).ToArray();
     public Resource[] GetAssigned(Appointment appointment) => gateway.Select(appointment.ClinicLocationId, appointment.Id).ToArray();
@@ -33,7 +35,7 @@ public sealed class ResourceService
 
     public Appointment SaveBooking(Appointment appointment, AppointmentMapper mapper, Appointment? original = null)
     {
-        return gateway.InTransaction((db, tx) =>
+        var booked = gateway.InTransaction((db, tx) =>
         {
             var manual = original is null ? Array.Empty<Resource>() :
                 gateway.SelectManual(original.Id, db, tx).ToArray();
@@ -75,23 +77,28 @@ public sealed class ResourceService
                 gateway.Allocate(saved.Id, extra.ResourceId, db, tx);
             return saved;
         });
+        foreach (var resource in GetAssigned(booked))
+            AuditService.Record($"Assigned resource {resource.ResourceId} to appointment", booked.Id);
+        return booked;
     }
 
     public void Add(Appointment appointment, int resourceId)
     {
         if (appointment.Status != AppointmentStatus.Booked) throw new InvalidOperationException("Only booked appointments can be changed.");
-        gateway.InTransaction((db, tx) =>
+        bool added = gateway.InTransaction((db, tx) =>
         {
             var resource = gateway.Select(appointment.ClinicLocationId, connection: db, transaction: tx).FirstOrDefault(r => r.ResourceId == resourceId)
                 ?? throw new ArgumentException("Select a resource from the appointment clinic.");
             if (!gateway.IsFree(resourceId, appointment.DateTime, appointment.End, appointment.Id, db, tx))
                 throw new InvalidOperationException("This resource is already allocated during the appointment.");
-            gateway.Allocate(appointment.Id, resource.ResourceId, db, tx); return true;
+            return gateway.Allocate(appointment.Id, resource.ResourceId, db, tx);
         });
+        if (added) AuditService.Record($"Assigned resource {resourceId} to appointment", appointment.Id);
     }
     public void Remove(Appointment appointment, int resourceId)
     {
         if (appointment.Status != AppointmentStatus.Booked) throw new InvalidOperationException("Only booked appointments can be changed.");
-        gateway.Remove(appointment.Id, resourceId);
+        if (gateway.Remove(appointment.Id, resourceId) > 0)
+            AuditService.Record($"Removed resource {resourceId} from appointment", appointment.Id);
     }
 }

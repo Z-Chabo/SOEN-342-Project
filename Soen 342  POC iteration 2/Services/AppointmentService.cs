@@ -79,7 +79,7 @@ public class AppointmentService
             if (mapper is not null) appointment = resources is null ? mapper.Save(appointment) : resources.SaveBooking(appointment, mapper, original);
 
             state.Appointments.Add(appointment);
-
+            if (original is null) AuditService.Record("Booked appointment", appointment.Id);
             return appointment;
         }
     }
@@ -161,6 +161,7 @@ public class AppointmentService
             {
                 var saved = BookAppointmentCore(current.Patient, professionalId, requestedTime, current.ReferralId, current);
                 current.Status = AppointmentStatus.Cancelled;
+                AuditService.Record("Rescheduled appointment", saved.Id);
                 return saved;
             }
             Appointment replacement = BookAppointment(current.Patient, professionalId, requestedTime, current.ReferralId);
@@ -173,6 +174,7 @@ public class AppointmentService
                 if (mapper is not null) mapper.Save(replacement);
                 throw;
             }
+            AuditService.Record("Rescheduled appointment", replacement.Id);
             return replacement;
         }
     }
@@ -204,6 +206,7 @@ public class AppointmentService
             try
             {
                 if (mapper is not null) mapper.Save(appointment);
+                AuditService.Record("Finalized appointment", appointment.Id);
             }
             catch
             {
@@ -229,7 +232,7 @@ public class AppointmentService
                 throw new InvalidOperationException("Completed appointments cannot be cancelled.");
             var previousStatus = appointment.Status;
             appointment.Status = AppointmentStatus.Cancelled;
-            try { if (mapper is not null) mapper.Save(appointment); }
+            try { if (mapper is not null) mapper.Save(appointment); AuditService.Record("Cancelled appointment", appointment.Id); }
             catch { appointment.Status = previousStatus; throw; }
         }
     }

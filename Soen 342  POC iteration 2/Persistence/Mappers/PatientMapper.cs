@@ -49,6 +49,7 @@ public sealed class PatientMapper
     {
         if (gateway.Update(patient.Id, patient, connection, transaction) == 0)
             throw new InvalidOperationException($"Patient {patient.Id} was not found.");
+        if (transaction is null) AuditService.Record("Updated patient", patient.Id);
         return patient.Id;
     }
 

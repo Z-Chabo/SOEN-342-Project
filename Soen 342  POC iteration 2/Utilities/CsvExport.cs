@@ -57,6 +57,7 @@ public static class CsvExport
                         writer.WriteLine(string.Join(",", fields.Select(EscapeField)));
                     }
                 }
+                if (AuditService.CurrentUserId is int userId) AuditService.Record("Exported availability CSV by user", userId);
                 Console.WriteLine($"\nCSV export complete.\nAvailabilities: {availabilities.Count}\nFile: {Path.GetFullPath(path)}\n");
                 return;
             }

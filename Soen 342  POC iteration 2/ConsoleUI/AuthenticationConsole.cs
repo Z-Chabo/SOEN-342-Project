@@ -118,6 +118,10 @@ public partial class Program
                         professionalId, patientDetails, existingPatientId);
                     Console.WriteLine($"Registered {created.FullName} (User ID {created.Id}, {DisplayRole(created.Role)}" +
                         (created.PatientId is int linkedPatientId ? $", linked Patient ID {linkedPatientId})." : ")."));
+                    if (patientDetails is not null && created.PatientId is int patientId)
+                        AuditService.RecordForUser(created.Id, "Registered patient", patientId);
+                    if (role == UserRole.Doctor && professionalId is int doctorId)
+                        AuditService.RecordForUser(created.Id, "Registered professional account for", doctorId);
                     return created;
                 }
                 catch (ArgumentException error) { Console.WriteLine(error.Message); }
