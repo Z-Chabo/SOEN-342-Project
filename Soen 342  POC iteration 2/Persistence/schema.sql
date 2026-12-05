@@ -170,3 +170,34 @@ CREATE TABLE IF NOT EXISTS WaitlistEntries (
 
 CREATE INDEX IF NOT EXISTS IX_WaitlistEntries_QueuePosition
     ON WaitlistEntries (QueuePosition, Id);
+
+CREATE TABLE IF NOT EXISTS Resources (
+    ResourceId INTEGER PRIMARY KEY AUTOINCREMENT,
+    Name TEXT NOT NULL CHECK(length(trim(Name)) > 0),
+    Type TEXT NOT NULL CHECK(Type IN ('ExaminationRoom', 'Equipment', 'HumanResource')),
+    ClinicLocationId INTEGER NOT NULL REFERENCES ClinicLocations(Id)
+);
+CREATE TABLE IF NOT EXISTS AppointmentResource (
+    AppointmentId INTEGER NOT NULL REFERENCES Appointments(Id) ON DELETE CASCADE,
+    ResourceId INTEGER NOT NULL REFERENCES Resources(ResourceId),
+    IsAutomatic INTEGER NOT NULL DEFAULT 0 CHECK (IsAutomatic IN (0, 1)),
+    PRIMARY KEY (AppointmentId, ResourceId)
+);
+CREATE INDEX IF NOT EXISTS IX_AppointmentResource_Resource ON AppointmentResource(ResourceId);
+CREATE TRIGGER IF NOT EXISTS TR_AppointmentResource_Validate
+BEFORE INSERT ON AppointmentResource
+BEGIN
+    SELECT CASE WHEN NOT EXISTS (
+        SELECT 1 FROM Resources r JOIN Appointments a ON a.Id = NEW.AppointmentId
+        WHERE r.ResourceId = NEW.ResourceId AND r.ClinicLocationId = a.ClinicLocationId
+    ) THEN RAISE(ABORT, 'Resource must belong to the appointment clinic.') END;
+    SELECT CASE WHEN EXISTS (
+        SELECT 1 FROM AppointmentResource ar
+        JOIN Appointments existing ON existing.Id = ar.AppointmentId
+        JOIN Appointments requested ON requested.Id = NEW.AppointmentId
+        WHERE ar.ResourceId = NEW.ResourceId AND existing.Status <> 1 AND requested.Status <> 1
+          AND existing.Id <> requested.Id
+          AND julianday(requested.Start) < julianday(existing.End)
+          AND julianday(requested.End) > julianday(existing.Start)
+    ) THEN RAISE(ABORT, 'Resource is already allocated during this time.') END;
+END;

@@ -50,7 +50,7 @@ iCalendar exports appointments selected by professional ID, patient ID, or refer
 
 ## Current scope
 
-The console application has basic username/password login and role-specific menus for doctors, clinic staff, and patients. Patient and clinic staff accounts can reschedule booked appointments. Patients can join the waitlist when their booking request has no available slots. Clinic staff can view and reorder the queue or remove entries; cancellations do not automatically offer appointments. Patient arrival recording, full referral management, and resource allocation are not implemented. The appointment's referral field is only a text classification.
+The console application has basic username/password login and role-specific menus for doctors, clinic staff, and patients. Patient and clinic staff accounts can reschedule booked appointments. Patients can join the waitlist when their booking request has no available slots. Clinic staff can view and reorder the queue or remove entries; cancellations do not automatically offer appointments. Patient arrival recording, referral management, and resource allocation are supported.
 
 ## Appointment finalization service
 
@@ -60,3 +60,18 @@ follow-up requirements, and additional notes. Blank fields are stored as null.
 Cancelled or completed appointments cannot be finalized, and completed appointments
 cannot be cancelled. Consultation fields and notes are not included in
 calendar exports.
+
+
+## Referral management
+
+Doctors can issue referrals for existing patients, and clinic staff can record referrals from external professionals. Each referral stores the referrer, requested specialty or professional, clinical reason, priority, and status. Users can view a patient’s referrals and update their status. When booking an appointment, users can optionally link an existing referral belonging to that patient; one referral can be linked to multiple appointments.
+
+
+
+## Resource allocation
+
+Clinic staff can create resources at existing clinics, check availability over a time range, and view or change an appointment's resources through **Manage resources**. Types are `ExaminationRoom`, `Equipment`, and `HumanResource`; human resources represent generic capacity, such as a nurse assistant. Each record represents one reservable unit.
+
+Booking automatically assigns one examination room and, for Cardiology, an `ECG machine`; Dermatology requires a `Dermatoscope`, Orthopedics an `Examination table`, and Pediatrics an `Infant scale`. Other specialties require only a room. Booking can use any free examination room at the appointment's clinic, regardless of its name or number. Human resources are added manually. Staff may remove any allocation, including automatically assigned resources, and add available resources at the same clinic.
+
+A resource cannot be assigned to two appointments whose time slots overlap. Back-to-back bookings are allowed; cancellation releases resources. Booking saves the appointment and allocations together. Rescheduling allocates suitable resources for the replacement and cancels the original in one transaction. If any required or staff-added resource is unavailable, the original booking remains in place.
