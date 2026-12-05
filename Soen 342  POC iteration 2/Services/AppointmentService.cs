@@ -7,15 +7,17 @@ public class AppointmentService
     private readonly ScheduleState state;
     private readonly AppointmentMapper? mapper;
     private readonly ReferralService? referrals;
+    private readonly ResourceService? resources;
 
     public AppointmentService(AvailabilityService availabilityService, AppointmentMapper? mapper = null,
-        ReferralService? referrals = null)
+        ReferralService? referrals = null, ResourceService? resources = null)
     {
         ArgumentNullException.ThrowIfNull(availabilityService);
         this.availabilityService = availabilityService;
         state = availabilityService.State;
         this.mapper = mapper;
         this.referrals = referrals;
+        this.resources = resources;
         if (mapper is not null) state.Appointments.AddRange(mapper.FindAll());
     }
 
@@ -24,7 +26,10 @@ public class AppointmentService
         Patient patient,
         int professionalId,
         DateTime requestedTime,
-        int? referralId = null)
+        int? referralId = null) => BookAppointmentCore(patient, professionalId, requestedTime, referralId);
+
+    private Appointment BookAppointmentCore(Patient patient, int professionalId, DateTime requestedTime,
+        int? referralId, Appointment? original = null)
     {
         ArgumentNullException.ThrowIfNull(patient);
         if (patient.Id <= 0 || string.IsNullOrWhiteSpace(patient.Name))
@@ -51,7 +56,8 @@ public class AppointmentService
             var available = availabilityService.SearchAvailability(
                 professionalId, requestedTime.Date);
 
-            if (!available.Contains(requestedTime))
+            if (!available.Contains(requestedTime) && !(original is not null &&
+                original.ProfessionalId == professionalId && original.DateTime == requestedTime && requestedTime > DateTime.Now))
             {
                 throw new InvalidOperationException(
                     "The requested appointment is unavailable.");
@@ -70,12 +76,19 @@ public class AppointmentService
                 ReferralId = referralId
             };
 
-            if (mapper is not null) appointment = mapper.Save(appointment);
+            if (mapper is not null) appointment = resources is null ? mapper.Save(appointment) : resources.SaveBooking(appointment, mapper, original);
 
             state.Appointments.Add(appointment);
 
             return appointment;
         }
+    }
+
+    public Appointment FindById(int appointmentId)
+    {
+        lock (state.Sync)
+            return state.Appointments.Find(a => a.Id == appointmentId)
+                ?? throw new ArgumentException("Appointment was not found.");
     }
 
     public Appointment[] GetAppointmentsForProfessional(int professionalId)
@@ -144,14 +157,15 @@ public class AppointmentService
             if (current.Arrived)
                 throw new InvalidOperationException("An appointment with a recorded arrival cannot be rescheduled.");
 
-            // Book the replacement first, preserving the original if booking fails.
-            Appointment replacement = BookAppointment(current.Patient, professionalId,
-                requestedTime, current.ReferralId);
-            current.Status = AppointmentStatus.Cancelled;
-            try
+            if (resources is not null && mapper is not null)
             {
-                if (mapper is not null) mapper.Save(current);
+                var saved = BookAppointmentCore(current.Patient, professionalId, requestedTime, current.ReferralId, current);
+                current.Status = AppointmentStatus.Cancelled;
+                return saved;
             }
+            Appointment replacement = BookAppointment(current.Patient, professionalId, requestedTime, current.ReferralId);
+            current.Status = AppointmentStatus.Cancelled;
+            try { if (mapper is not null) mapper.Save(current); }
             catch
             {
                 current.Status = AppointmentStatus.Booked;
@@ -213,8 +227,10 @@ public class AppointmentService
                 ?? throw new ArgumentException("Appointment was not found.", nameof(appointmentId));
             if (appointment.Status == AppointmentStatus.Completed)
                 throw new InvalidOperationException("Completed appointments cannot be cancelled.");
+            var previousStatus = appointment.Status;
             appointment.Status = AppointmentStatus.Cancelled;
-            if (mapper is not null) mapper.Save(appointment);
+            try { if (mapper is not null) mapper.Save(appointment); }
+            catch { appointment.Status = previousStatus; throw; }
         }
     }
 }

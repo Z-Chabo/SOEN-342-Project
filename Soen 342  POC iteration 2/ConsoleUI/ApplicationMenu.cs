@@ -7,7 +7,7 @@ public partial class Program
     private static void RunMenu(UserAccount user, AvailabilityService availabilityService,
         AppointmentService appointmentService, PatientService patientService,
         AppointmentExportService exportService, AuthenticationService authentication,
-        WaitlistService waitlistService, ReferralService referralService)
+        WaitlistService waitlistService, ReferralService referralService, ResourceService resourceService)
     {
         Console.WriteLine($"Signed in as {user.FullName} ({DisplayRole(user.Role)}).");
         while (true)
@@ -101,6 +101,7 @@ public partial class Program
                 case "15":
                     RunAction(() => RegisterPatientArrival(appointmentService, availabilityService));
                     break;
+                case "18": RunAction(() => ManageResources(resourceService, appointmentService, availabilityService)); break;
                 case "16": RunAction(() => CreateReferral(referralService, patientService, availabilityService, externalOnly: true)); break;
                 case "17": RunAction(() => ViewAndUpdateReferrals(referralService, patientService)); break;
                 default:
@@ -126,7 +127,7 @@ public partial class Program
             Console.Write("Choose an option: ");
             return;
         }
-        Console.WriteLine("  1. Book an appointment\n  2. Search for availability\n  3. Cancel an appointment\n  4. Reschedule an appointment\n  5. Create availability\n  6. Import availability from CSV\n  7. Export availability to CSV\n  8. Register a patient\n  9. Find or list patients\n  10. Export appointments to iCalendar\n  11. List user accounts\n  12. View waitlist\n  13. Change waitlist order\n  14. Remove waitlist entry\n  15. Register patient arrival\n  16. Record external referral\n  17. View/update referrals\n  0. Log out\n");
+        Console.WriteLine("  1. Book an appointment\n  2. Search for availability\n  3. Cancel an appointment\n  4. Reschedule an appointment\n  5. Create availability\n  6. Import availability from CSV\n  7. Export availability to CSV\n  8. Register a patient\n  9. Find or list patients\n  10. Export appointments to iCalendar\n  11. List user accounts\n  12. View waitlist\n  13. Change waitlist order\n  14. Remove waitlist entry\n  15. Register patient arrival\n  16. Record external referral\n  17. View/update referrals\n  18. Manage resources\n  0. Log out\n");
         Console.Write("Choose an option: ");
     }
 }

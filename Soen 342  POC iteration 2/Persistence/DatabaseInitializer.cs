@@ -28,6 +28,16 @@ public sealed class DatabaseInitializer
         using SqliteCommand command = connection.CreateCommand();
         command.CommandText = schema;
         command.ExecuteNonQuery();
+        command.CommandText = "PRAGMA table_info(AppointmentResource);";
+        using (SqliteDataReader reader = command.ExecuteReader())
+        {
+            bool hasOrigin = false;
+            while (reader.Read())
+                hasOrigin |= string.Equals(reader.GetString(1), "IsAutomatic", StringComparison.OrdinalIgnoreCase);
+            if (hasOrigin) return;
+        }
+        command.CommandText = "ALTER TABLE AppointmentResource ADD COLUMN IsAutomatic INTEGER NOT NULL DEFAULT 0 CHECK (IsAutomatic IN (0, 1));";
+        command.ExecuteNonQuery();
     }
 
 }

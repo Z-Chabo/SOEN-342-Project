@@ -17,7 +17,8 @@ public partial class Program
         PatientService patientService = new(availabilityService, patientMapper);
         var referralMapper = new ReferralMapper(new ReferralGateway(databaseConnection));
         var referralService = new ReferralService(patientService, availabilityService, referralMapper);
-        AppointmentService appointmentService = new(availabilityService, appointmentMapper, referralService);
+        var resourceService = new ResourceService(new ResourceGateway(databaseConnection), availabilityService);
+        AppointmentService appointmentService = new(availabilityService, appointmentMapper, referralService, resourceService);
         var waitlistMapper = new WaitlistMapper(new WaitlistGateway(databaseConnection), patientMapper);
         WaitlistService waitlistService = new(availabilityService, waitlistMapper);
         AppointmentExportService exportService = new(availabilityService, new IcalNetExportGateway(), referrals: referralService);
@@ -30,7 +31,7 @@ public partial class Program
             UserAccount? currentUser = Authenticate(authenticationService);
             if (currentUser is null) return;
             RunMenu(currentUser, availabilityService, appointmentService, patientService,
-                exportService, authenticationService, waitlistService, referralService);
+                exportService, authenticationService, waitlistService, referralService, resourceService);
         }
     }
 }
