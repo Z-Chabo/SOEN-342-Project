@@ -2,19 +2,14 @@ PRAGMA foreign_keys = ON;
 
 CREATE TABLE IF NOT EXISTS Patients (
     Id INTEGER PRIMARY KEY AUTOINCREMENT,
-    Name TEXT NOT NULL CHECK (length(trim(Name)) > 0)
-);
-
-CREATE TABLE IF NOT EXISTS PatientDetails (
-    PatientId INTEGER PRIMARY KEY,
     FirstName TEXT NOT NULL CHECK (length(trim(FirstName)) > 0),
     LastName TEXT NOT NULL CHECK (length(trim(LastName)) > 0),
     DateOfBirth TEXT NOT NULL,
     PhoneNumber TEXT NOT NULL CHECK (length(trim(PhoneNumber)) > 0),
     RamqNumber TEXT NULL,
-    InsuranceNumber TEXT NULL,
-    FOREIGN KEY (PatientId) REFERENCES Patients(Id) ON DELETE CASCADE
+    InsuranceNumber INTEGER NULL UNIQUE CHECK (InsuranceNumber IS NULL OR InsuranceNumber > 0)
 );
+
 
 
 CREATE TABLE IF NOT EXISTS Users (
@@ -52,14 +47,12 @@ CREATE TABLE IF NOT EXISTS Referrals (
     PatientId INTEGER NOT NULL,
     ReferringProfessionalId INTEGER NULL,
     ReferringProfessionalName TEXT NOT NULL CHECK (length(trim(ReferringProfessionalName)) > 0),
-    RequestedSpecialty TEXT NULL,
-    RequestedProfessionalName TEXT NULL,
+    RequestedSpecialty TEXT NOT NULL CHECK (length(trim(RequestedSpecialty)) > 0),
     ClinicalReason TEXT NOT NULL CHECK (length(trim(ClinicalReason)) > 0),
     Priority TEXT NOT NULL CHECK (length(trim(Priority)) > 0),
     Status TEXT NOT NULL DEFAULT 'Pending' CHECK (length(trim(Status)) > 0),
     FOREIGN KEY (PatientId) REFERENCES Patients(Id) ON DELETE CASCADE,
-    FOREIGN KEY (ReferringProfessionalId) REFERENCES MedicalProfessionals(Id),
-    CHECK (RequestedSpecialty IS NOT NULL OR RequestedProfessionalName IS NOT NULL)
+    FOREIGN KEY (ReferringProfessionalId) REFERENCES MedicalProfessionals(Id)
 );
 
 CREATE INDEX IF NOT EXISTS IX_Referrals_Patient ON Referrals (PatientId, Id);

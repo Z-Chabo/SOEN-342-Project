@@ -40,7 +40,7 @@ public sealed class ResourceService
             var manual = original is null ? Array.Empty<Resource>() :
                 gateway.SelectManual(original.Id, db, tx).ToArray();
             var free = gateway.Select(appointment.ClinicLocationId, connection: db, transaction: tx)
-                .Where(r => gateway.IsFree(r.ResourceId, appointment.DateTime, appointment.End, original?.Id, db, tx)).ToArray();
+                .Where(r => gateway.IsFree(r.ResourceId, appointment.Start, appointment.End, original?.Id, db, tx)).ToArray();
             var room = free.FirstOrDefault(r => r.Type == ResourceType.ExaminationRoom)
                 ?? throw new InvalidOperationException("No examination room is available at this clinic and time.");
             string specialty = availability.FindProfessionalById(appointment.ProfessionalId)?.Specialty ?? "";
@@ -89,7 +89,7 @@ public sealed class ResourceService
         {
             var resource = gateway.Select(appointment.ClinicLocationId, connection: db, transaction: tx).FirstOrDefault(r => r.ResourceId == resourceId)
                 ?? throw new ArgumentException("Select a resource from the appointment clinic.");
-            if (!gateway.IsFree(resourceId, appointment.DateTime, appointment.End, appointment.Id, db, tx))
+            if (!gateway.IsFree(resourceId, appointment.Start, appointment.End, appointment.Id, db, tx))
                 throw new InvalidOperationException("This resource is already allocated during the appointment.");
             return gateway.Allocate(appointment.Id, resource.ResourceId, db, tx);
         });

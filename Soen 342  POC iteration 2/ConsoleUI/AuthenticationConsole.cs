@@ -67,22 +67,27 @@ public partial class Program
                     }
                     else if (role == UserRole.Patient)
                     {
-                        Console.WriteLine("\n--- Patient account setup ---\n\nEnter your RAMQ or private insurance number. If it matches an existing patient record without an account, that record will be linked.");
+                        Console.WriteLine("\n--- Patient account setup ---\n\nEnter your RAMQ or insurance number. If it matches an existing patient record without an account, that record will be linked.");
                         Console.WriteLine("An insurance number already linked to another account cannot be registered again.");
                         string verificationType;
                         while (true)
                         {
-                            verificationType = ReadRequired("Number type (1 = RAMQ, 2 = private insurance, 3 = no number): ");
+                            verificationType = ReadRequired("Number type (1 = RAMQ, 2 = insurance, 3 = no number): ");
                             if (verificationType is "1" or "2" or "3") break;
                             Console.WriteLine("Choose 1, 2, or 3.");
                         }
-                        string? insuranceNumber = verificationType == "3" ? null :
-                            ReadRequired(verificationType == "1" ? "RAMQ number: " : "Private insurance number: ");
+                        string? ramqOrInsurance = verificationType == "3" ? null :
+                            ReadRequired(verificationType == "1" ? "RAMQ number: " : "Insurance number (positive whole number): ");
+                        int? insuranceNumber = null;
+                        if (verificationType == "2" &&
+                            (!int.TryParse(ramqOrInsurance, out int parsedInsurance) || parsedInsurance <= 0))
+                            throw new ArgumentException("Insurance number must be a positive whole number.");
+                        if (verificationType == "2") insuranceNumber = int.Parse(ramqOrInsurance!, CultureInfo.InvariantCulture);
                         Patient? matchingPatient = verificationType == "1"
-                            ? authentication.FindPatientByRamqNumber(insuranceNumber!)
+                            ? authentication.FindPatientByRamqNumber(ramqOrInsurance!)
                             : null;
                         if (verificationType == "2")
-                            matchingPatient = authentication.FindPatientByInsuranceNumber(insuranceNumber!);
+                            matchingPatient = authentication.FindPatientByInsuranceNumber(insuranceNumber!.Value);
                         if (matchingPatient is not null)
                         {
                             if (authentication.HasPatientAccount(matchingPatient.Id))
@@ -99,12 +104,10 @@ public partial class Program
                             string lastName = ReadRequired("Last name: ");
                             DateTime dateOfBirth = ReadDate("Date of birth");
                             string phone = ReadRequired("Phone number: ");
-                            string? ramq = verificationType == "1" ? insuranceNumber :
+                            string? ramq = verificationType == "1" ? ramqOrInsurance :
                                 ReadOptional("RAMQ number (optional): ");
-                            string? privateInsuranceNumber = verificationType == "2" ? insuranceNumber :
-                                ReadOptional("Private insurance number (optional): ");
                             patientDetails = new PatientRegistrationData(firstName, lastName,
-                                dateOfBirth, phone, ramq, privateInsuranceNumber);
+                                dateOfBirth, phone, ramq, insuranceNumber);
                             fullName = $"{firstName.Trim()} {lastName.Trim()}";
                         }
                     }

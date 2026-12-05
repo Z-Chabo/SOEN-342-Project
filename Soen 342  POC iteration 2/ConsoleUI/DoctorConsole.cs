@@ -22,7 +22,7 @@ public partial class Program
         Console.WriteLine($"\n--- Booked appointments for {doctorName} ---\n");
         foreach (var appointment in booked)
             Console.WriteLine($"  ID: {appointment.Id}  |  Patient: {appointment.Patient.Name}  |  " +
-                $"{appointment.DateTime:yyyy-MM-dd HH:mm} - {appointment.End:HH:mm}  |  " +
+                $"{appointment.Start:yyyy-MM-dd HH:mm} - {appointment.End:HH:mm}  |  " +
                 $"{ClinicName(availability, appointment.ClinicLocationId)}");
     }
 
@@ -56,7 +56,7 @@ public partial class Program
             }
             Console.WriteLine("\n--- Appointments to finalize ---\n");
             foreach (var appointment in appointments)
-                Console.WriteLine($"  ID: {appointment.Id}  |  {appointment.Patient.Name}  |  {appointment.DateTime:yyyy-MM-dd HH:mm} - {appointment.End:HH:mm}  |  {ClinicName(availability, appointment.ClinicLocationId)}  |  {appointment.Status}");
+                Console.WriteLine($"  ID: {appointment.Id}  |  {appointment.Patient.Name}  |  {appointment.Start:yyyy-MM-dd HH:mm} - {appointment.End:HH:mm}  |  {ClinicName(availability, appointment.ClinicLocationId)}  |  {appointment.Status}");
             Console.Write("\nAppointment ID to finalize (blank to list again, 0 to return): ");
             string? input = Console.ReadLine();
             if (input is null || input.Trim() == "0") return;
@@ -111,7 +111,7 @@ public partial class Program
         }
         var completed = appointments.GetAppointmentsForPatient(selectedPatient.Id)
             .Where(appointment => appointment.Status == AppointmentStatus.Completed)
-            .OrderByDescending(appointment => appointment.DateTime).ToArray();
+            .OrderByDescending(appointment => appointment.Start).ToArray();
         if (completed.Length == 0)
         {
             Console.WriteLine($"\nNo completed appointments found for {selectedPatient.Name}.\n");
@@ -123,7 +123,7 @@ public partial class Program
             var professional = availability.FindProfessionalById(appointment.ProfessionalId);
             string clinician = professional is null ? $"Professional ID {appointment.ProfessionalId}" :
                 $"{professional.Title} {professional.FirstName} {professional.LastName}";
-            Console.WriteLine($"  Appointment ID: {appointment.Id}  |  {appointment.DateTime:yyyy-MM-dd HH:mm}  |  {clinician}  |  {ClinicName(availability, appointment.ClinicLocationId)}");
+            Console.WriteLine($"  Appointment ID: {appointment.Id}  |  {appointment.Start:yyyy-MM-dd HH:mm}  |  {clinician}  |  {ClinicName(availability, appointment.ClinicLocationId)}");
         }
         while (true)
         {

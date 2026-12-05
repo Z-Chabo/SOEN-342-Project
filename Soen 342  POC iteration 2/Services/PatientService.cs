@@ -43,6 +43,7 @@ public class PatientService
         if (string.IsNullOrWhiteSpace(details.LastName)) throw new ArgumentException("Last name is required.", nameof(details));
         if (details.DateOfBirth.Date > DateTime.Today) throw new ArgumentException("Date of birth cannot be in the future.", nameof(details));
         if (string.IsNullOrWhiteSpace(details.PhoneNumber)) throw new ArgumentException("Phone number is required.", nameof(details));
+        if (details.InsuranceNumber is <= 0) throw new ArgumentException("Insurance number must be a positive whole number.", nameof(details));
         string first = details.FirstName.Trim();
         string last = details.LastName.Trim();
         lock (state.Sync)
@@ -50,16 +51,16 @@ public class PatientService
             if (!string.IsNullOrWhiteSpace(details.RamqNumber) && state.Patients.Any(p =>
                     string.Equals(p.RamqNumber, details.RamqNumber.Trim(), StringComparison.OrdinalIgnoreCase)))
                 throw new ArgumentException("That RAMQ number is already registered.", nameof(details));
-            if (!string.IsNullOrWhiteSpace(details.InsuranceNumber) && state.Patients.Any(p =>
-                    string.Equals(p.InsuranceNumber, details.InsuranceNumber.Trim(), StringComparison.OrdinalIgnoreCase)))
-                throw new ArgumentException("That private insurance number is already registered.", nameof(details));
+            if (details.InsuranceNumber is int insuranceNumber &&
+                state.Patients.Any(p => p.InsuranceNumber == insuranceNumber))
+                throw new ArgumentException("That insurance number is already registered.", nameof(details));
             var patient = new Patient
             {
                 Id = mapper is null ? checked(state.Patients.Select(p => p.Id).DefaultIfEmpty().Max() + 1) : 0,
                 Name = $"{first} {last}", FirstName = first, LastName = last,
                 DateOfBirth = details.DateOfBirth.Date, PhoneNumber = details.PhoneNumber.Trim(),
                 RamqNumber = string.IsNullOrWhiteSpace(details.RamqNumber) ? null : details.RamqNumber.Trim(),
-                InsuranceNumber = string.IsNullOrWhiteSpace(details.InsuranceNumber) ? null : details.InsuranceNumber.Trim()
+                InsuranceNumber = details.InsuranceNumber
             };
             if (mapper is not null) patient = mapper.Save(patient);
             state.Patients.Add(patient);
@@ -83,12 +84,11 @@ public class PatientService
                 number.Trim(), StringComparison.OrdinalIgnoreCase));
     }
 
-    public Patient? FindByInsuranceNumber(string number)
+    public Patient? FindByInsuranceNumber(int number)
     {
-        if (string.IsNullOrWhiteSpace(number)) return null;
+        if (number <= 0) return null;
         lock (state.Sync)
-            return state.Patients.SingleOrDefault(p => string.Equals(p.InsuranceNumber,
-                number.Trim(), StringComparison.OrdinalIgnoreCase));
+            return state.Patients.SingleOrDefault(p => p.InsuranceNumber == number);
     }
 
     // An empty search lists all patients. Names are not unique identifiers.
@@ -105,10 +105,11 @@ public class PatientService
     {
         if (string.IsNullOrWhiteSpace(number)) return new List<Patient>();
         string query = number.Trim();
+        bool isInteger = int.TryParse(query, out int insuranceNumber);
         lock (state.Sync)
             return state.Patients.Where(p =>
                     string.Equals(p.RamqNumber, query, StringComparison.OrdinalIgnoreCase) ||
-                    string.Equals(p.InsuranceNumber, query, StringComparison.OrdinalIgnoreCase))
+                    (isInteger && p.InsuranceNumber == insuranceNumber))
                 .OrderBy(p => p.Name).ThenBy(p => p.Id).ToList();
     }
 

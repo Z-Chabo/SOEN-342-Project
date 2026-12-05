@@ -239,7 +239,7 @@ public class AvailabilityService
                 slot.Start.Date == date.Date && slot.Start > currentTime &&
                 !State.Appointments.Any(a => a.Status == AppointmentStatus.Booked &&
                     a.ProfessionalId == professionalId &&
-                    a.DateTime == slot.Start))
+                    a.Start == slot.Start))
             .OrderBy(slot => slot.Start)
             .Select(slot => slot.Start)
             .ToList();

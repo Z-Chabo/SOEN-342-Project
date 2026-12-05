@@ -9,8 +9,8 @@ public class Patient
     public DateTime? DateOfBirth { get; init; }
     public string PhoneNumber { get; init; } = "";
     public string? RamqNumber { get; init; }
-    public string? InsuranceNumber { get; init; }
+    public int? InsuranceNumber { get; init; }
 }
 
 public sealed record PatientRegistrationData(string FirstName, string LastName,
-    DateTime DateOfBirth, string PhoneNumber, string? RamqNumber, string? InsuranceNumber);
+    DateTime DateOfBirth, string PhoneNumber, string? RamqNumber, int? InsuranceNumber);
