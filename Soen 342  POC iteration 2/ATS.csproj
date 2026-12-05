@@ -7,7 +7,6 @@
   <ItemGroup>
     <PackageReference Include="Ical.Net" Version="5.2.4" />
     <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.0" />
-    <Compile Remove="tests/**/*.cs" />
     <None Update="Data/**/*.csv" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <None Update="Persistence/schema.sql" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>

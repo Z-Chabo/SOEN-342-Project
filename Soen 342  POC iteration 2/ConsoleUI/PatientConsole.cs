@@ -25,7 +25,8 @@ public partial class Program
                 ? $"Professional ID {appointment.ProfessionalId}"
                 : $"{professional.Title} {professional.FirstName} {professional.LastName}";
             Console.WriteLine($"  ID: {appointment.Id}  |  With: {with}  |  " +
-                $"{appointment.DateTime:yyyy-MM-dd HH:mm} - {appointment.End:HH:mm}");
+                $"{appointment.DateTime:yyyy-MM-dd HH:mm} - {appointment.End:HH:mm}  |  " +
+                $"{ClinicName(availability, appointment.ClinicLocationId)}");
         }
     }
 

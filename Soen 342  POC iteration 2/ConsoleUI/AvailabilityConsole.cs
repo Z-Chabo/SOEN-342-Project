@@ -24,7 +24,7 @@ public partial class Program
             var availableStarts = availability.SearchAvailability(professionalId, date).ToHashSet();
             foreach (var slot in slots.Where(slot => slot.Start.Date == date && availableStarts.Contains(slot.Start)))
             {
-                Console.WriteLine($"  {slot.Start:yyyy-MM-dd HH:mm} - {slot.End:HH:mm}");
+                Console.WriteLine($"  {slot.Start:yyyy-MM-dd HH:mm} - {slot.End:HH:mm}  |  {ClinicName(availability, slot.ClinicLocationId)}");
                 found = true;
             }
         }
@@ -56,6 +56,7 @@ public partial class Program
         int professionalId;
         while (!int.TryParse(ReadRequired("Professional ID: "), out professionalId) || professionalId <= 0)
             Console.WriteLine("Enter a positive numeric professional ID.");
+        ClinicLocation clinic = SelectClinicLocation(service);
         DateTime startDate = ReadDate("Start date");
         DateTime endDate = ReadDate("End date");
         DayOfWeek[] days;
@@ -82,10 +83,10 @@ public partial class Program
         while (!int.TryParse(ReadRequired("Slot duration in minutes: "), out minutes) || minutes <= 0)
             Console.WriteLine("Enter a positive whole number of minutes.");
         var slots = service.CreateRepeatingAvailability(professionalId, startDate, endDate,
-            days, startTime, endTime, TimeSpan.FromMinutes(minutes));
+            days, startTime, endTime, TimeSpan.FromMinutes(minutes), clinic.Id);
         Console.WriteLine($"\nCreated {slots.Count} availability slots:\n");
         foreach (var slot in slots)
-            Console.WriteLine($"  {slot.Start:yyyy-MM-dd HH:mm} - {slot.End:HH:mm}");
+            Console.WriteLine($"  {slot.Start:yyyy-MM-dd HH:mm} - {slot.End:HH:mm}  |  {clinic.Name}");
         Console.WriteLine();
     }
 
@@ -96,10 +97,11 @@ public partial class Program
         string lastName = ReadRequired("Professional last name: ");
         string title = ReadRequired("Title: ");
         string specialty = ReadRequired("Specialty: ");
+        ClinicLocation clinic = SelectClinicLocation(service);
         DateTime date = ReadDate();
         TimeSpan start = ReadTime("Start time");
         TimeSpan end = ReadTime("End time");
-        service.ImportAvailability(firstName, lastName, title, specialty, date.Add(start), date.Add(end));
+        service.ImportAvailability(firstName, lastName, title, specialty, date.Add(start), date.Add(end), clinic.Name);
         Console.WriteLine("\nAvailability created.\n");
     }
 
@@ -121,7 +123,7 @@ public partial class Program
                 foreach (var item in group.Where(item => availableStarts.Contains(item.Slot.Start))
                     .OrderBy(item => item.Slot.Start))
                 {
-                    Console.WriteLine($"  {item.Slot.Start:yyyy-MM-dd HH:mm} - {item.Slot.End:yyyy-MM-dd HH:mm}");
+                    Console.WriteLine($"  {item.Slot.Start:yyyy-MM-dd HH:mm} - {item.Slot.End:yyyy-MM-dd HH:mm}  |  {item.Clinic?.Name ?? "Unknown clinic"}");
                     found = true;
                 }
             }
@@ -168,7 +170,7 @@ public partial class Program
             foreach (var slot in professionalSlots.Where(slot => slot.Start.Date == availableDate &&
                          availableStarts.Contains(slot.Start)))
             {
-            Console.WriteLine($"  {slot.Start:yyyy-MM-dd HH:mm} - {slot.End:HH:mm}");
+                Console.WriteLine($"  {slot.Start:yyyy-MM-dd HH:mm} - {slot.End:HH:mm}  |  {ClinicName(availability, slot.ClinicLocationId)}");
                 hasUpcomingSlot = true;
             }
         }
@@ -190,7 +192,7 @@ public partial class Program
         {
             var slot = availability.State.Availabilities.Single(a =>
                 a.ProfessionalId == professionals[professionalOption - 1].Id && a.Start == slots[i]);
-            Console.WriteLine($"{i + 1}. {slot.Start:HH:mm} - {slot.End:HH:mm}");
+            Console.WriteLine($"{i + 1}. {slot.Start:HH:mm} - {slot.End:HH:mm}  |  {ClinicName(availability, slot.ClinicLocationId)}");
         }
         int selection;
         while (!int.TryParse(ReadRequired("\nChoose a new appointment slot number: "), out selection) || selection < 1 || selection > slots.Count)
@@ -198,4 +200,25 @@ public partial class Program
         requestedTime = slots[selection - 1];
         return true;
     }
+
+    private static ClinicLocation SelectClinicLocation(AvailabilityService service)
+    {
+        ClinicLocation[] clinics = service.GetClinicLocations();
+        Console.WriteLine("\nClinic locations:");
+        for (int i = 0; i < clinics.Length; i++)
+            Console.WriteLine($"  {i + 1}. {clinics[i].Name}");
+        Console.WriteLine("  N. Register a new clinic location");
+        while (true)
+        {
+            string choice = ReadRequired("Select a clinic location: ");
+            if (string.Equals(choice, "N", StringComparison.OrdinalIgnoreCase))
+                return service.RegisterClinicLocation(ReadRequired("Clinic name: "));
+            if (int.TryParse(choice, out int selected) && selected >= 1 && selected <= clinics.Length)
+                return clinics[selected - 1];
+            Console.WriteLine("Choose a listed clinic number or N to register one.");
+        }
+    }
+
+    private static string ClinicName(AvailabilityService service, int clinicLocationId) =>
+        service.FindClinicLocationById(clinicLocationId)?.Name ?? "Unknown clinic";
 }

@@ -17,7 +17,7 @@ public static class CsvImport
             using var parser = new TextFieldParser(sourceFile);
             parser.SetDelimiters(",");
             parser.HasFieldsEnclosedInQuotes = true;
-            string[] expected = { "Professional ID", "First Name", "Last Name", "Title", "Specialty", "Date", "Start", "End" };
+            string[] expected = { "Professional ID", "First Name", "Last Name", "Title", "Specialty", "Date", "Start", "End", "Clinic Name" };
             var header = parser.ReadFields();
             if (header is null || !header.SequenceEqual(expected, StringComparer.OrdinalIgnoreCase))
             {
@@ -30,8 +30,8 @@ public static class CsvImport
                 try
                 {
                     var fields = parser.ReadFields();
-                    if (fields is null || fields.Length != 8 || fields.Any(string.IsNullOrWhiteSpace))
-                        throw new FormatException("Expected eight non-empty fields.");
+                    if (fields is null || fields.Length != 9 || fields.Any(string.IsNullOrWhiteSpace))
+                        throw new FormatException("Expected nine non-empty fields.");
                     if (!int.TryParse(fields[0], out int professionalId) || professionalId <= 0)
                         throw new FormatException("Professional ID must be a positive whole number.");
                     DateTime start = DateTime.ParseExact(fields[5] + " " + fields[6],
@@ -39,7 +39,7 @@ public static class CsvImport
                     DateTime end = DateTime.ParseExact(fields[5] + " " + fields[7],
                         "yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
                     service.ImportAvailability(professionalId, fields[1], fields[2],
-                        fields[3], fields[4], start, end);
+                        fields[3], fields[4], start, end, fields[8]);
                     imported++;
                 }
                 catch (Exception error) when (error is FormatException || error is ArgumentException ||

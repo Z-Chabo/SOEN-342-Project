@@ -10,8 +10,10 @@ public partial class Program
         var patientMapper = new PatientMapper(new PatientGateway(databaseConnection));
         var professionalMapper = new MedicalProfessionalMapper(new MedicalProfessionalGateway(databaseConnection));
         var availabilityMapper = new AvailabilityMapper(new AvailabilityGateway(databaseConnection));
+        var clinicLocationMapper = new ClinicLocationMapper(new ClinicLocationGateway(databaseConnection));
+        var clinicLocationService = new ClinicLocationService(clinicLocationMapper);
         var appointmentMapper = new AppointmentMapper(new AppointmentGateway(databaseConnection), patientMapper);
-        AvailabilityService availabilityService = new(null, professionalMapper, availabilityMapper);
+        AvailabilityService availabilityService = new(null, professionalMapper, availabilityMapper, clinicLocationService);
         AppointmentService appointmentService = new(availabilityService, appointmentMapper);
         PatientService patientService = new(availabilityService, patientMapper);
         var waitlistMapper = new WaitlistMapper(new WaitlistGateway(databaseConnection), patientMapper);

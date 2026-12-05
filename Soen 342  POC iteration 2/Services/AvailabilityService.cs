@@ -8,14 +8,17 @@ public class AvailabilityService
     private readonly Func<DateTime> now;
     private readonly MedicalProfessionalMapper? professionalMapper;
     private readonly AvailabilityMapper? availabilityMapper;
+    private readonly ClinicLocationService? clinicLocations;
 
     public AvailabilityService(Func<DateTime>? now = null,
         MedicalProfessionalMapper? professionalMapper = null,
-        AvailabilityMapper? availabilityMapper = null)
+        AvailabilityMapper? availabilityMapper = null,
+        ClinicLocationService? clinicLocations = null)
     {
         this.now = now ?? (() => DateTime.Now);
         this.professionalMapper = professionalMapper;
         this.availabilityMapper = availabilityMapper;
+        this.clinicLocations = clinicLocations;
         if (professionalMapper is not null)
             State.Professionals.AddRange(professionalMapper.FindAll());
         if (availabilityMapper is not null)
@@ -38,12 +41,25 @@ public class AvailabilityService
             return State.Professionals.FirstOrDefault(p => p.Id == professionalId);
     }
 
-    public List<(Availability Slot, MedicalProfessional? Professional)> GetAllAvailabilities()
+    public ClinicLocation[] GetClinicLocations() => clinicLocations?.GetAll() ?? Array.Empty<ClinicLocation>();
+
+    public ClinicLocation[] GetClinicLocationsForProfessional(int professionalId) =>
+        clinicLocations?.GetForProfessional(professionalId) ?? Array.Empty<ClinicLocation>();
+
+    public ClinicLocation? FindClinicLocationById(int clinicLocationId) =>
+        clinicLocations?.FindById(clinicLocationId);
+
+    public ClinicLocation RegisterClinicLocation(string name) =>
+        (clinicLocations ?? throw new InvalidOperationException("Clinic locations are not configured."))
+            .RegisterOrFind(name);
+
+    public List<(Availability Slot, MedicalProfessional? Professional, ClinicLocation? Clinic)> GetAllAvailabilities()
     {
         lock (State.Sync)
         {
             return State.Availabilities.Select(slot =>
-                (slot, State.Professionals.FirstOrDefault(p => p.Id == slot.ProfessionalId))).ToList();
+                (slot, State.Professionals.FirstOrDefault(p => p.Id == slot.ProfessionalId),
+                    clinicLocations?.FindById(slot.ClinicLocationId))).ToList();
         }
     }
 
@@ -56,7 +72,7 @@ public class AvailabilityService
     }
 
     public Availability ImportAvailability(string firstName, string lastName, string title,
-        string specialty, DateTime start, DateTime end)
+        string specialty, DateTime start, DateTime end, string clinicName)
     {
         lock (State.Sync)
         {
@@ -77,12 +93,14 @@ public class AvailabilityService
             if (isNew && professionalMapper is not null)
                 professional = professionalMapper.Save(professional);
             if (isNew) State.Professionals.Add(professional);
-            return CreateAvailability(professional.Id, start, end);
+            ClinicLocation clinic = RegisterClinicLocation(clinicName);
+            clinicLocations!.AssociateProfessional(professional.Id, clinic.Id);
+            return CreateAvailability(professional.Id, start, end, clinic.Id);
         }
     }
 
     public Availability ImportAvailability(int professionalId, string firstName, string lastName,
-        string title, string specialty, DateTime start, DateTime end)
+        string title, string specialty, DateTime start, DateTime end, string clinicName)
     {
         if (professionalId <= 0)
             throw new ArgumentOutOfRangeException(nameof(professionalId));
@@ -113,11 +131,14 @@ public class AvailabilityService
             if (isNew && professionalMapper is not null)
                 professional = professionalMapper.SaveWithId(professional);
             if (isNew) State.Professionals.Add(professional);
-            return CreateAvailability(professional.Id, start, end);
+            ClinicLocation clinic = RegisterClinicLocation(clinicName);
+            clinicLocations!.AssociateProfessional(professional.Id, clinic.Id);
+            return CreateAvailability(professional.Id, start, end, clinic.Id);
         }
     }
 
-    public Availability CreateAvailability(int professionalId, DateTime start, DateTime end)
+    public Availability CreateAvailability(int professionalId, DateTime start, DateTime end,
+        int clinicLocationId = 0)
     {
         if (professionalId <= 0)
             throw new ArgumentOutOfRangeException(nameof(professionalId));
@@ -130,12 +151,19 @@ public class AvailabilityService
                 start < a.End && end > a.Start))
                 throw new InvalidOperationException("The availability overlaps an existing slot.");
 
+            if (clinicLocationId > 0)
+                (clinicLocations ?? throw new InvalidOperationException("Clinic locations are not configured."))
+                    .AssociateProfessional(professionalId, clinicLocationId);
+            else if (clinicLocations is not null)
+                throw new ArgumentOutOfRangeException(nameof(clinicLocationId), "Select a clinic location.");
+
             var availability = new Availability
             {
                 Id = availabilityMapper is null ? State.Availabilities.Count + 1 : 0,
                 ProfessionalId = professionalId,
                 Start = start,
-                End = end
+                End = end,
+                ClinicLocationId = clinicLocationId
             };
             if (availabilityMapper is not null) availability = availabilityMapper.Save(availability);
             State.Availabilities.Add(availability);
@@ -147,7 +175,7 @@ public class AvailabilityService
     public List<Availability> CreateRepeatingAvailability(
         int professionalId, DateTime startDate, DateTime endDate,
         IEnumerable<DayOfWeek> daysOfWeek, TimeSpan startTime,
-        TimeSpan endTime, TimeSpan slotDuration)
+        TimeSpan endTime, TimeSpan slotDuration, int clinicLocationId = 0)
     {
         if (professionalId <= 0)
             throw new ArgumentOutOfRangeException(nameof(professionalId));
@@ -179,7 +207,13 @@ public class AvailabilityService
                 a.ProfessionalId == professionalId && slot.Start < a.End && slot.End > a.Start)))
                 throw new InvalidOperationException("The repeating schedule overlaps an existing slot.");
 
-            return slots.Select(slot => CreateAvailability(professionalId, slot.Start, slot.End)).ToList();
+            if (clinicLocationId > 0)
+                (clinicLocations ?? throw new InvalidOperationException("Clinic locations are not configured."))
+                    .AssociateProfessional(professionalId, clinicLocationId);
+            else if (clinicLocations is not null)
+                throw new ArgumentOutOfRangeException(nameof(clinicLocationId), "Select a clinic location.");
+
+            return slots.Select(slot => CreateAvailability(professionalId, slot.Start, slot.End, clinicLocationId)).ToList();
         }
     }
 

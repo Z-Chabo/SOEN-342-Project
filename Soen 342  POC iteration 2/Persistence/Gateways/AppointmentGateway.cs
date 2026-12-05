@@ -8,13 +8,14 @@ public sealed class AppointmentGateway : GatewayBase
     public AppointmentGateway(DatabaseConnection connection) : base(connection) { }
 
     public long Insert(long patientId, long professionalId, DateTime start, DateTime end,
-        string? referralType, int status, bool arrived, DateTime? arrivalTime, SqliteConnection? connection = null,
+        string? referralType, int status, bool arrived, DateTime? arrivalTime, int clinicLocationId,
+        SqliteConnection? connection = null,
         SqliteTransaction? transaction = null, string? additionalNotes = null,
         string? observations = null, string? diagnosis = null,
         string? treatmentRecommendations = null, string? followUpRequirements = null) =>
         WithConnection(connection, transaction, (db, tx) =>
         {
-            using var cmd = CreateCommand(db, tx, "INSERT INTO Appointments (PatientId, ProfessionalId, Start, End, ReferralType, Status, Arrived, ArrivalTime, AdditionalNotes, Observations, Diagnosis, TreatmentRecommendations, FollowUpRequirements) VALUES ($patient, $professional, $start, $end, $referral, $status, $arrived, $arrivalTime, $notes, $observations, $diagnosis, $treatment, $followUp); SELECT last_insert_rowid();");
+            using var cmd = CreateCommand(db, tx, "INSERT INTO Appointments (PatientId, ProfessionalId, Start, End, ReferralType, Status, Arrived, ArrivalTime, ClinicLocationId, AdditionalNotes, Observations, Diagnosis, TreatmentRecommendations, FollowUpRequirements) VALUES ($patient, $professional, $start, $end, $referral, $status, $arrived, $arrivalTime, $clinic, $notes, $observations, $diagnosis, $treatment, $followUp); SELECT last_insert_rowid();");
             cmd.Parameters.AddWithValue("$patient", patientId); cmd.Parameters.AddWithValue("$professional", professionalId);
             cmd.Parameters.AddWithValue("$start", Format(start)); cmd.Parameters.AddWithValue("$end", Format(end));
             cmd.Parameters.AddWithValue("$referral", (object?)referralType ?? DBNull.Value);
@@ -24,13 +25,14 @@ public sealed class AppointmentGateway : GatewayBase
             cmd.Parameters.AddWithValue("$treatment", (object?)treatmentRecommendations ?? DBNull.Value);
             cmd.Parameters.AddWithValue("$followUp", (object?)followUpRequirements ?? DBNull.Value);
             cmd.Parameters.AddWithValue("$status", status); cmd.Parameters.AddWithValue("$arrived", arrived ? 1 : 0); cmd.Parameters.AddWithValue("$arrivalTime", arrivalTime is DateTime at ? Format(at) : DBNull.Value);
+            cmd.Parameters.AddWithValue("$clinic", clinicLocationId);
             return (long)cmd.ExecuteScalar()!;
         });
 
     public AppointmentRecord? SelectById(long id, SqliteConnection? connection = null, SqliteTransaction? transaction = null) =>
         WithConnection(connection, transaction, (db, tx) =>
         {
-            using var cmd = CreateCommand(db, tx, "SELECT Id, PatientId, ProfessionalId, Start, End, ReferralType, Status, Arrived, ArrivalTime, AdditionalNotes, Observations, Diagnosis, TreatmentRecommendations, FollowUpRequirements FROM Appointments WHERE Id=$id;");
+            using var cmd = CreateCommand(db, tx, "SELECT Id, PatientId, ProfessionalId, Start, End, ReferralType, Status, Arrived, ArrivalTime, ClinicLocationId, AdditionalNotes, Observations, Diagnosis, TreatmentRecommendations, FollowUpRequirements FROM Appointments WHERE Id=$id;");
             cmd.Parameters.AddWithValue("$id", id); using var r = cmd.ExecuteReader();
             return r.Read() ? Read(r) : null;
         });
@@ -40,7 +42,7 @@ public sealed class AppointmentGateway : GatewayBase
         WithConnection(connection, transaction, (db, tx) =>
         {
             var rows = new List<AppointmentRecord>();
-            using var cmd = CreateCommand(db, tx, "SELECT Id, PatientId, ProfessionalId, Start, End, ReferralType, Status, Arrived, ArrivalTime, AdditionalNotes, Observations, Diagnosis, TreatmentRecommendations, FollowUpRequirements FROM Appointments WHERE PatientId=$patient ORDER BY Start;");
+            using var cmd = CreateCommand(db, tx, "SELECT Id, PatientId, ProfessionalId, Start, End, ReferralType, Status, Arrived, ArrivalTime, ClinicLocationId, AdditionalNotes, Observations, Diagnosis, TreatmentRecommendations, FollowUpRequirements FROM Appointments WHERE PatientId=$patient ORDER BY Start;");
             cmd.Parameters.AddWithValue("$patient", patientId); using var r = cmd.ExecuteReader();
             while (r.Read()) rows.Add(Read(r)); return rows;
         });
@@ -50,7 +52,7 @@ public sealed class AppointmentGateway : GatewayBase
         WithConnection(connection, transaction, (db, tx) =>
         {
             var rows = new List<AppointmentRecord>();
-            using var cmd = CreateCommand(db, tx, "SELECT Id, PatientId, ProfessionalId, Start, End, ReferralType, Status, Arrived, ArrivalTime, AdditionalNotes, Observations, Diagnosis, TreatmentRecommendations, FollowUpRequirements FROM Appointments WHERE ProfessionalId=$professional ORDER BY Start;");
+            using var cmd = CreateCommand(db, tx, "SELECT Id, PatientId, ProfessionalId, Start, End, ReferralType, Status, Arrived, ArrivalTime, ClinicLocationId, AdditionalNotes, Observations, Diagnosis, TreatmentRecommendations, FollowUpRequirements FROM Appointments WHERE ProfessionalId=$professional ORDER BY Start;");
             cmd.Parameters.AddWithValue("$professional", professionalId); using var r = cmd.ExecuteReader();
             while (r.Read()) rows.Add(Read(r)); return rows;
         });
@@ -59,18 +61,18 @@ public sealed class AppointmentGateway : GatewayBase
         WithConnection(connection, transaction, (db, tx) =>
         {
             var rows = new List<AppointmentRecord>();
-            using var cmd = CreateCommand(db, tx, "SELECT Id, PatientId, ProfessionalId, Start, End, ReferralType, Status, Arrived, ArrivalTime, AdditionalNotes, Observations, Diagnosis, TreatmentRecommendations, FollowUpRequirements FROM Appointments ORDER BY Start;");
+            using var cmd = CreateCommand(db, tx, "SELECT Id, PatientId, ProfessionalId, Start, End, ReferralType, Status, Arrived, ArrivalTime, ClinicLocationId, AdditionalNotes, Observations, Diagnosis, TreatmentRecommendations, FollowUpRequirements FROM Appointments ORDER BY Start;");
             using var r = cmd.ExecuteReader(); while (r.Read()) rows.Add(Read(r)); return rows;
         });
 
     public int Update(long id, long patientId, long professionalId, DateTime start,
-        DateTime end, string? referralType, int status, bool arrived, DateTime? arrivalTime,
+        DateTime end, string? referralType, int status, bool arrived, DateTime? arrivalTime, int clinicLocationId,
         SqliteConnection? connection = null, SqliteTransaction? transaction = null, string? additionalNotes = null,
         string? observations = null, string? diagnosis = null,
         string? treatmentRecommendations = null, string? followUpRequirements = null) =>
         WithConnection(connection, transaction, (db, tx) =>
         {
-            using var cmd = CreateCommand(db, tx, "UPDATE Appointments SET PatientId=$patient, ProfessionalId=$professional, Start=$start, End=$end, ReferralType=$referral, Status=$status, Arrived=$arrived, ArrivalTime=$arrivalTime, AdditionalNotes=$notes, Observations=$observations, Diagnosis=$diagnosis, TreatmentRecommendations=$treatment, FollowUpRequirements=$followUp WHERE Id=$id;");
+            using var cmd = CreateCommand(db, tx, "UPDATE Appointments SET PatientId=$patient, ProfessionalId=$professional, Start=$start, End=$end, ReferralType=$referral, Status=$status, Arrived=$arrived, ArrivalTime=$arrivalTime, ClinicLocationId=$clinic, AdditionalNotes=$notes, Observations=$observations, Diagnosis=$diagnosis, TreatmentRecommendations=$treatment, FollowUpRequirements=$followUp WHERE Id=$id;");
             cmd.Parameters.AddWithValue("$patient", patientId); cmd.Parameters.AddWithValue("$professional", professionalId);
             cmd.Parameters.AddWithValue("$start", Format(start)); cmd.Parameters.AddWithValue("$end", Format(end));
             cmd.Parameters.AddWithValue("$referral", (object?)referralType ?? DBNull.Value);
@@ -80,6 +82,7 @@ public sealed class AppointmentGateway : GatewayBase
             cmd.Parameters.AddWithValue("$treatment", (object?)treatmentRecommendations ?? DBNull.Value);
             cmd.Parameters.AddWithValue("$followUp", (object?)followUpRequirements ?? DBNull.Value);
             cmd.Parameters.AddWithValue("$status", status); cmd.Parameters.AddWithValue("$arrived", arrived ? 1 : 0); cmd.Parameters.AddWithValue("$arrivalTime", arrivalTime is DateTime at ? Format(at) : DBNull.Value);
+            cmd.Parameters.AddWithValue("$clinic", clinicLocationId);
             cmd.Parameters.AddWithValue("$id", id); return cmd.ExecuteNonQuery();
         });
 
@@ -93,9 +96,10 @@ public sealed class AppointmentGateway : GatewayBase
     private static AppointmentRecord Read(SqliteDataReader r) =>
         new(r.GetInt64(0), r.GetInt64(1), r.GetInt64(2), Parse(r.GetString(3)), Parse(r.GetString(4)),
             r.IsDBNull(5) ? null : r.GetString(5), r.GetInt32(6), r.GetInt32(7) != 0,
-            r.IsDBNull(8) ? null : Parse(r.GetString(8)), r.IsDBNull(9) ? null : r.GetString(9),
+            r.IsDBNull(8) ? null : Parse(r.GetString(8)), r.GetInt64(9),
             r.IsDBNull(10) ? null : r.GetString(10), r.IsDBNull(11) ? null : r.GetString(11),
-            r.IsDBNull(12) ? null : r.GetString(12), r.IsDBNull(13) ? null : r.GetString(13));
+            r.IsDBNull(12) ? null : r.GetString(12), r.IsDBNull(13) ? null : r.GetString(13),
+            r.IsDBNull(14) ? null : r.GetString(14));
     private static string Format(DateTime value) => value.ToString("yyyy-MM-dd'T'HH:mm", CultureInfo.InvariantCulture);
     private static DateTime Parse(string value) => DateTime.Parse(value, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind);
 }

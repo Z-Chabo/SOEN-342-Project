@@ -17,18 +17,20 @@ public sealed class AvailabilityMapper
         long id;
         if (availability.Id == 0)
             id = gateway.Insert(availability.ProfessionalId, availability.Start,
-                availability.End, connection, transaction);
+                availability.End, availability.ClinicLocationId, connection, transaction);
         else
         {
             if (gateway.Update(availability.Id, availability.ProfessionalId,
-                    availability.Start, availability.End, connection, transaction) == 0)
+                    availability.Start, availability.End, availability.ClinicLocationId,
+                    connection, transaction) == 0)
                 throw new InvalidOperationException($"Availability {availability.Id} was not found.");
             id = availability.Id;
         }
         return new Availability
         {
             Id = checked((int)id), ProfessionalId = availability.ProfessionalId,
-            Start = availability.Start, End = availability.End
+            Start = availability.Start, End = availability.End,
+            ClinicLocationId = availability.ClinicLocationId
         };
     }
 
@@ -62,6 +64,6 @@ public sealed class AvailabilityMapper
     private static Availability Map(AvailabilityRecord row) => new()
     {
         Id = checked((int)row.Id), ProfessionalId = checked((int)row.ProfessionalId),
-        Start = row.Start, End = row.End
+        Start = row.Start, End = row.End, ClinicLocationId = checked((int)row.ClinicLocationId)
     };
 }

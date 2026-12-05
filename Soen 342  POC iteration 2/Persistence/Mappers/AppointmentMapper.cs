@@ -24,6 +24,7 @@ public sealed class AppointmentMapper
             id = gateway.Insert(appointment.Patient.Id, appointment.ProfessionalId,
                 appointment.DateTime, appointment.End, appointment.ReferralType,
                 (int)appointment.Status, appointment.Arrived, appointment.ArrivalTime,
+                appointment.ClinicLocationId,
                 connection, transaction, appointment.AdditionalNotes,
                 appointment.Observations, appointment.Diagnosis, appointment.TreatmentRecommendations,
                 appointment.FollowUpRequirements);
@@ -32,6 +33,7 @@ public sealed class AppointmentMapper
             if (gateway.Update(appointment.Id, appointment.Patient.Id, appointment.ProfessionalId,
                     appointment.DateTime, appointment.End, appointment.ReferralType,
                     (int)appointment.Status, appointment.Arrived, appointment.ArrivalTime,
+                    appointment.ClinicLocationId,
                     connection, transaction, appointment.AdditionalNotes,
                     appointment.Observations, appointment.Diagnosis, appointment.TreatmentRecommendations,
                     appointment.FollowUpRequirements) == 0)
@@ -46,6 +48,7 @@ public sealed class AppointmentMapper
             End = appointment.End, ReferralType = appointment.ReferralType,
             Status = appointment.Status,
             Arrived = appointment.Arrived, ArrivalTime = appointment.ArrivalTime,
+            ClinicLocationId = appointment.ClinicLocationId,
             AdditionalNotes = appointment.AdditionalNotes, CalendarUid = appointment.CalendarUid,
             Observations = appointment.Observations, Diagnosis = appointment.Diagnosis,
             TreatmentRecommendations = appointment.TreatmentRecommendations,
@@ -95,6 +98,7 @@ public sealed class AppointmentMapper
             End = row.End, ReferralType = row.ReferralType,
             Status = (AppointmentStatus)row.Status,
             Arrived = row.Arrived, ArrivalTime = row.ArrivalTime,
+            ClinicLocationId = checked((int)row.ClinicLocationId),
             AdditionalNotes = row.AdditionalNotes, Observations = row.Observations,
             Diagnosis = row.Diagnosis, TreatmentRecommendations = row.TreatmentRecommendations,
             FollowUpRequirements = row.FollowUpRequirements
