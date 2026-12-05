@@ -57,7 +57,7 @@ public class AppointmentService
                 professionalId, requestedTime.Date);
 
             if (!available.Contains(requestedTime) && !(original is not null &&
-                original.ProfessionalId == professionalId && original.DateTime == requestedTime && requestedTime > DateTime.Now))
+                original.ProfessionalId == professionalId && original.Start == requestedTime && requestedTime > DateTime.Now))
             {
                 throw new InvalidOperationException(
                     "The requested appointment is unavailable.");
@@ -70,7 +70,7 @@ public class AppointmentService
                 Id = mapper is null ? state.Appointments.Count + 1 : 0,
                 Patient = patient,
                 ProfessionalId = professionalId,
-                DateTime = requestedTime,
+                Start = requestedTime,
                 End = selectedSlot.End,
                 ClinicLocationId = selectedSlot.ClinicLocationId,
                 ReferralId = referralId
@@ -96,7 +96,7 @@ public class AppointmentService
         if (professionalId <= 0) throw new ArgumentOutOfRangeException(nameof(professionalId));
         lock (state.Sync)
             return state.Appointments.Where(a => a.ProfessionalId == professionalId)
-                .OrderBy(a => a.DateTime).ThenBy(a => a.Id).ToArray();
+                .OrderBy(a => a.Start).ThenBy(a => a.Id).ToArray();
     }
 
     public Appointment[] GetAppointmentsForPatient(int patientId)
@@ -104,14 +104,14 @@ public class AppointmentService
         if (patientId <= 0) throw new ArgumentOutOfRangeException(nameof(patientId));
         lock (state.Sync)
             return state.Appointments.Where(a => a.Patient.Id == patientId)
-                .OrderBy(a => a.DateTime).ThenBy(a => a.Id).ToArray();
+                .OrderBy(a => a.Start).ThenBy(a => a.Id).ToArray();
     }
 
     public Appointment[] GetAppointmentsForDate(DateTime date)
     {
         lock (state.Sync)
-            return state.Appointments.Where(a => a.Status == AppointmentStatus.Booked && a.DateTime.Date == date.Date)
-                .OrderBy(a => a.DateTime).ThenBy(a => a.Id).ToArray();
+            return state.Appointments.Where(a => a.Status == AppointmentStatus.Booked && a.Start.Date == date.Date)
+                .OrderBy(a => a.Start).ThenBy(a => a.Id).ToArray();
     }
 
     public Appointment RegisterArrival(int appointmentId, DateTime? arrivalTime = null)

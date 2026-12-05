@@ -19,7 +19,7 @@ public sealed class PatientMapper
             : UpdateExisting(patient, connection, transaction);
         return new Patient
         {
-            Id = checked((int)id), Name = patient.Name, FirstName = patient.FirstName,
+            Id = checked((int)id), Name = $"{patient.FirstName} {patient.LastName}".Trim(), FirstName = patient.FirstName,
             LastName = patient.LastName, DateOfBirth = patient.DateOfBirth,
             PhoneNumber = patient.PhoneNumber, RamqNumber = patient.RamqNumber,
             InsuranceNumber = patient.InsuranceNumber

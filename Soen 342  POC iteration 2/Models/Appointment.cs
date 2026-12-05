@@ -6,7 +6,7 @@ public class Appointment
     public Patient Patient { get; init; } = null!;
     public int ProfessionalId { get; init; }
     public int ClinicLocationId { get; init; }
-    public DateTime DateTime { get; init; }
+    public DateTime Start { get; init; }
     public DateTime End { get; init; }
     public string? ReferralType { get; init; }
     public int? ReferralId { get; init; }

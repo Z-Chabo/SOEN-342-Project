@@ -25,7 +25,7 @@ public partial class Program
                 ? $"Professional ID {appointment.ProfessionalId}"
                 : $"{professional.Title} {professional.FirstName} {professional.LastName}";
             Console.WriteLine($"  ID: {appointment.Id}  |  With: {with}  |  " +
-                $"{appointment.DateTime:yyyy-MM-dd HH:mm} - {appointment.End:HH:mm}  |  " +
+                $"{appointment.Start:yyyy-MM-dd HH:mm} - {appointment.End:HH:mm}  |  " +
                 $"{ClinicName(availability, appointment.ClinicLocationId)}");
         }
     }
@@ -42,7 +42,7 @@ public partial class Program
         Console.WriteLine($"  Date of birth:              {patient.DateOfBirth:yyyy-MM-dd}");
         Console.WriteLine($"  Phone number:               {patient.PhoneNumber}");
         Console.WriteLine($"  RAMQ number:                {patient.RamqNumber ?? "Not provided"}");
-        Console.WriteLine($"  Private insurance number:   {patient.InsuranceNumber ?? "Not provided"}\n");
+        Console.WriteLine($"  Insurance number:           {patient.InsuranceNumber?.ToString(CultureInfo.InvariantCulture) ?? "Not provided"}\n");
     }
 
     private static void RegisterPatient(PatientService patients)
@@ -53,10 +53,21 @@ public partial class Program
         DateTime dateOfBirth = ReadDate("Date of birth");
         string phone = ReadRequired("Phone number: ");
         string? ramq = ReadOptional("RAMQ number (optional): ");
-        string? insuranceNumber = ReadOptional("Private insurance number (optional): ");
+        int? insuranceNumber = ReadOptionalInteger("Insurance number (optional): ");
         var patient = patients.RegisterPatient(new PatientRegistrationData(firstName, lastName,
             dateOfBirth, phone, ramq, insuranceNumber));
         Console.WriteLine($"\nPatient registered.\nName: {patient.Name}\nPatient ID: {patient.Id}\n");
+    }
+
+    private static int? ReadOptionalInteger(string prompt)
+    {
+        while (true)
+        {
+            string? value = ReadOptional(prompt);
+            if (string.IsNullOrEmpty(value)) return null;
+            if (int.TryParse(value, out int number) && number > 0) return number;
+            Console.WriteLine("Enter a positive whole number, or leave blank.");
+        }
     }
 
     private static void ShowPatients(PatientService patients)
@@ -69,7 +80,7 @@ public partial class Program
     private static List<Patient>? SearchPatients(PatientService patients)
     {
         Console.WriteLine("\n--- Find patients ---\n");
-        Console.WriteLine("1. Insurance number (RAMQ or private)\n2. Date of birth\n3. Phone number\n4. First or last name\n5. List all patients\n0. Return\n");
+        Console.WriteLine("1. Insurance number (RAMQ or integer)\n2. Date of birth\n3. Phone number\n4. First or last name\n5. List all patients\n0. Return\n");
         string choice = ReadRequired("Search by: ");
         return choice switch
         {

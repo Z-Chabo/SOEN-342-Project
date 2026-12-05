@@ -20,16 +20,13 @@ public partial class Program
             external = ReadRequired("External referring professional name: ");
         }
 
-        string? specialty = ReadRequired("Requested specialty (blank if none): ");
-        string? requested = ReadRequired("Requested professional name (blank if none): ");
-        if (string.IsNullOrWhiteSpace(specialty) && string.IsNullOrWhiteSpace(requested))
-            throw new ArgumentException("Enter a requested specialty or requested professional name.");
+        string specialty = ReadRequired("Requested specialty: ");
         string reason = ReadRequired("Clinical reason: ");
         string priority = ReadRequired("Priority (blank for Normal): ");
         string chosenPriority = string.IsNullOrWhiteSpace(priority) ? "Normal" : priority;
         var referral = doctor is not null
-            ? referrals.CreateByDoctor(patient.Id, professionalId!.Value, specialty, requested, reason, chosenPriority)
-            : referrals.CreateExternal(patient.Id, external!, specialty, requested, reason, chosenPriority);
+            ? referrals.CreateByDoctor(patient.Id, professionalId!.Value, specialty, reason, chosenPriority)
+            : referrals.CreateExternal(patient.Id, external!, specialty, reason, chosenPriority);
         Console.WriteLine($"Referral {referral.Id} created for {patient.Name}.");
     }
 
@@ -53,6 +50,6 @@ public partial class Program
         Console.WriteLine("\n--- Patient referrals ---");
         if (items.Length == 0) { Console.WriteLine("No referrals found."); return; }
         foreach (var item in items)
-            Console.WriteLine($"ID {item.Id} | {item.RequestedSpecialty ?? item.RequestedProfessionalName} | {item.Priority} | {item.Status}");
+            Console.WriteLine($"ID {item.Id} | {item.RequestedSpecialty} | {item.Priority} | {item.Status}");
     }
 }

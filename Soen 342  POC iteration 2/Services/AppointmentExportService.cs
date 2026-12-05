@@ -41,11 +41,11 @@ public sealed class AppointmentExportService
         lock (state.Sync)
         {
             events = state.Appointments
-                .Where(a => a.Status == AppointmentStatus.Booked && a.DateTime >= firstDate)
+                .Where(a => a.Status == AppointmentStatus.Booked && a.Start >= firstDate)
                 .Where(matches)
-                .OrderBy(a => a.DateTime).ThenBy(a => a.Id)
+                .OrderBy(a => a.Start).ThenBy(a => a.Id)
                 .Select(a => new CalendarExportEvent(a.CalendarUid, "Medical appointment",
-                    ToOffset(a.DateTime), ToOffset(a.End)))
+                    ToOffset(a.Start), ToOffset(a.End)))
                 .ToList();
         }
         // Serialize the snapshot outside the state lock. Patient identities and

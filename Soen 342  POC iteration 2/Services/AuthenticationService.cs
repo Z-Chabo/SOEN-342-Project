@@ -71,13 +71,13 @@ public sealed class AuthenticationService
                 : error.Message.Contains("RamqNumber", StringComparison.OrdinalIgnoreCase)
                     ? "That RAMQ number is already registered."
                     : error.Message.Contains("InsuranceNumber", StringComparison.OrdinalIgnoreCase)
-                        ? "That private insurance number is already registered."
+                        ? "That insurance number is already registered."
                         : "That username is already taken.", nameof(username), error);
         }
     }
 
     public Patient? FindPatientByRamqNumber(string number) => patients.FindByRamqNumber(number);
-    public Patient? FindPatientByInsuranceNumber(string number) => patients.FindByInsuranceNumber(number);
+    public Patient? FindPatientByInsuranceNumber(int number) => patients.FindByInsuranceNumber(number);
     public bool HasPatientAccount(int patientId) => users.HasPatientAccount(patientId);
 
     public UserAccount? Login(string username, string password)
