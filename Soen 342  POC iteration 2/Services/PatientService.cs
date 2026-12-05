@@ -31,6 +31,7 @@ public class PatientService
             };
             if (mapper is not null) patient = mapper.Save(patient);
             state.Patients.Add(patient);
+            AuditService.Record("Registered patient", patient.Id);
             return patient;
         }
     }
@@ -62,6 +63,7 @@ public class PatientService
             };
             if (mapper is not null) patient = mapper.Save(patient);
             state.Patients.Add(patient);
+            AuditService.Record("Registered patient", patient.Id);
             return patient;
         }
     }

@@ -6,6 +6,7 @@ public partial class Program
     {
         var databaseConnection = new DatabaseConnection();
         new DatabaseInitializer(databaseConnection).Initialize();
+        new AuditService(databaseConnection).Activate();
 
         var patientMapper = new PatientMapper(new PatientGateway(databaseConnection));
         var professionalMapper = new MedicalProfessionalMapper(new MedicalProfessionalGateway(databaseConnection));

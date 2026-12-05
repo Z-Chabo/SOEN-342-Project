@@ -201,3 +201,11 @@ BEGIN
           AND julianday(requested.End) > julianday(existing.Start)
     ) THEN RAISE(ABORT, 'Resource is already allocated during this time.') END;
 END;
+
+
+CREATE TABLE IF NOT EXISTS AuditLogs (
+    AuditLogId INTEGER PRIMARY KEY AUTOINCREMENT,
+    UserId INTEGER NOT NULL REFERENCES Users(Id),
+    Action TEXT NOT NULL CHECK (length(trim(Action)) > 0),
+    Timestamp TEXT NOT NULL
+);

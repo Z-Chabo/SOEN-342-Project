@@ -101,6 +101,7 @@ public static class CalendarExportConsole
             using var stream = new FileStream(path, overwrite ? FileMode.Create : FileMode.CreateNew, FileAccess.Write);
             using var writer = new StreamWriter(stream, new UTF8Encoding(false));
             writer.Write(result.Content);
+            if (AuditService.CurrentUserId is int userId) AuditService.Record("Exported iCalendar by user", userId);
             Console.WriteLine($"\nCalendar export complete.\nAppointments: {result.AppointmentCount}\nFile: {Path.GetFullPath(path)}\n");
         }
         catch (Exception error) when (error is IOException || error is UnauthorizedAccessException || error is NotSupportedException)

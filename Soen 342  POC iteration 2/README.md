@@ -75,3 +75,8 @@ Clinic staff can create resources at existing clinics, check availability over a
 Booking automatically assigns one examination room and, for Cardiology, an `ECG machine`; Dermatology requires a `Dermatoscope`, Orthopedics an `Examination table`, and Pediatrics an `Infant scale`. Other specialties require only a room. Booking can use any free examination room at the appointment's clinic, regardless of its name or number. Human resources are added manually. Staff may remove any allocation, including automatically assigned resources, and add available resources at the same clinic.
 
 A resource cannot be assigned to two appointments whose time slots overlap. Back-to-back bookings are allowed; cancellation releases resources. Booking saves the appointment and allocations together. Rescheduling allocates suitable resources for the replacement and cancels the original in one transaction. If any required or staff-added resource is unavailable, the original booking remains in place.
+
+
+## Activity audit trail
+
+Significant actions are saved immediately in SQLite with the acting user's ID, a short action description containing the relevant record ID, and a UTC timestamp. The log starts empty and records successful patient, professional, appointment, referral, availability, resource, waitlist, clinical record access, and CSV/iCalendar import or export actions. Entries do not contain passwords, insurance numbers, diagnoses, or clinical notes. The application has no menu for changing or deleting audit entries.

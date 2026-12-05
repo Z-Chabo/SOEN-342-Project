@@ -141,6 +141,7 @@ public partial class Program
                 Console.WriteLine("Choose a completed appointment from this patient's list.");
                 continue;
             }
+            AuditService.Record("Accessed clinical record for appointment", selected.Id);
             Console.WriteLine($"\n--- Consultation notes for appointment {selected.Id} ---\n");
             PrintClinicalField("Observations", selected.Observations);
             PrintClinicalField("Diagnoses", selected.Diagnosis);

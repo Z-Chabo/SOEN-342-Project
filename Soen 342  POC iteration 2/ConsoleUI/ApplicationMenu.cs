@@ -9,12 +9,13 @@ public partial class Program
         AppointmentExportService exportService, AuthenticationService authentication,
         WaitlistService waitlistService, ReferralService referralService, ResourceService resourceService)
     {
+        AuditService.SetCurrentUser(user.Id);
         Console.WriteLine($"Signed in as {user.FullName} ({DisplayRole(user.Role)}).");
         while (true)
         {
             PrintRoleMenu(user.Role);
             string? choice = Console.ReadLine()?.Trim();
-            if (choice == "0" || choice is null) return;
+            if (choice == "0" || choice is null) { AuditService.SetCurrentUser(null); return; }
             if (user.Role == UserRole.Patient)
             {
                 switch (choice)

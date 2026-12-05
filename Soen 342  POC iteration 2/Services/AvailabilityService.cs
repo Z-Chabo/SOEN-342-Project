@@ -92,7 +92,7 @@ public class AvailabilityService
             };
             if (isNew && professionalMapper is not null)
                 professional = professionalMapper.Save(professional);
-            if (isNew) State.Professionals.Add(professional);
+            if (isNew) { State.Professionals.Add(professional); AuditService.Record("Registered professional", professional.Id); }
             ClinicLocation clinic = RegisterClinicLocation(clinicName);
             clinicLocations!.AssociateProfessional(professional.Id, clinic.Id);
             return CreateAvailability(professional.Id, start, end, clinic.Id);
@@ -130,7 +130,7 @@ public class AvailabilityService
             };
             if (isNew && professionalMapper is not null)
                 professional = professionalMapper.SaveWithId(professional);
-            if (isNew) State.Professionals.Add(professional);
+            if (isNew) { State.Professionals.Add(professional); AuditService.Record("Registered professional", professional.Id); }
             ClinicLocation clinic = RegisterClinicLocation(clinicName);
             clinicLocations!.AssociateProfessional(professional.Id, clinic.Id);
             return CreateAvailability(professional.Id, start, end, clinic.Id);
@@ -167,6 +167,7 @@ public class AvailabilityService
             };
             if (availabilityMapper is not null) availability = availabilityMapper.Save(availability);
             State.Availabilities.Add(availability);
+            AuditService.Record("Created availability", availability.Id);
             return availability;
         }
     }

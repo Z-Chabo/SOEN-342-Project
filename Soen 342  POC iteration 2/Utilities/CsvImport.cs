@@ -11,7 +11,7 @@ public static class CsvImport
         Console.WriteLine("\n--- Import availability from CSV ---\n");
         using StreamReader? sourceFile = Open();
         if (sourceFile is null) return;
-        int imported = 0, skipped = 0;
+        int imported = 0, skipped = 0, lastAvailabilityId = 0;
         try
         {
             using var parser = new TextFieldParser(sourceFile);
@@ -38,8 +38,8 @@ public static class CsvImport
                         "yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
                     DateTime end = DateTime.ParseExact(fields[5] + " " + fields[7],
                         "yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
-                    service.ImportAvailability(professionalId, fields[1], fields[2],
-                        fields[3], fields[4], start, end, fields[8]);
+                    lastAvailabilityId = service.ImportAvailability(professionalId, fields[1], fields[2],
+                        fields[3], fields[4], start, end, fields[8]).Id;
                     imported++;
                 }
                 catch (Exception error) when (error is FormatException || error is ArgumentException ||
@@ -54,6 +54,7 @@ public static class CsvImport
         {
             Console.WriteLine($"Could not finish reading CSV: {error.Message}");
         }
+        if (imported > 0) AuditService.Record("Imported availability CSV ending with availability", lastAvailabilityId);
         Console.WriteLine($"\nCSV import complete.\nImported rows: {imported}\nSkipped rows: {skipped}\n");
     }
 

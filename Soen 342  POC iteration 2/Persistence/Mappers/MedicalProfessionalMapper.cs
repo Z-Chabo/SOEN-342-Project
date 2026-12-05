@@ -23,6 +23,7 @@ public sealed class MedicalProfessionalMapper
             if (gateway.Update(professional.Id, professional.FirstName, professional.LastName,
                     professional.Title, professional.Specialty, connection, transaction) == 0)
                 throw new InvalidOperationException($"Medical professional {professional.Id} was not found.");
+            if (transaction is null) AuditService.Record("Updated professional", professional.Id);
             id = professional.Id;
         }
         return new MedicalProfessional
