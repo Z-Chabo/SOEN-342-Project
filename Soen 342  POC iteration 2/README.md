@@ -64,7 +64,7 @@ calendar exports.
 
 ## Referral management
 
-Doctors can issue referrals for existing patients, and clinic staff can record referrals from external professionals. Each referral stores the referrer, requested specialty or professional, clinical reason, priority, and status. Users can view a patient’s referrals and update their status. When booking an appointment, users can optionally link an existing referral belonging to that patient; one referral can be linked to multiple appointments.
+Internal Medical Professionals can issue referrals for existing patients, and clinic staff can record referrals from external professionals. Internal referrals link the referring doctor’s Medical Professional ID, while external referrals store the referring doctor’s name. Each referral stores the referrer, requested specialty, clinical reason, priority, and status. Users can view a patient’s referrals and update their status. When booking an appointment, users can optionally link an existing referral belonging to that patient; one referral can be linked to multiple appointments.
 
 
 
