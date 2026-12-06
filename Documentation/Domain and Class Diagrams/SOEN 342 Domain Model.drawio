@@ -1,3 +1,4 @@
+<?xml version='1.0' encoding='UTF-8'?>
 <mxfile host="app.diagrams.net">
   <diagram name="Original domain model with iCalendar additions" id="gmYznfiRE1_sOG8FjOJT">
     <mxGraphModel dx="6001" dy="2219" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="0" page="0" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
@@ -201,10 +202,10 @@
         <mxCell id="xAKRHtorDgn7swVq_PRL-263" parent="xAKRHtorDgn7swVq_PRL-262" style="align=left;strokeColor=none;fillColor=none;spacingLeft=4;spacingRight=4;fontSize=12;verticalAlign=top;rotatable=0;part=1;html=1;whiteSpace=wrap;" value="name&lt;br&gt;address&lt;div&gt;&lt;br/&gt;&lt;/div&gt;" vertex="1">
           <mxGeometry height="35" width="160" y="50" as="geometry" />
         </mxCell>
-        <mxCell id="xAKRHtorDgn7swVq_PRL-265" parent="1" style="swimlane;childLayout=stackLayout;horizontal=1;startSize=50;horizontalStack=0;rounded=1;fontSize=14;fontStyle=0;strokeWidth=2;resizeParent=0;resizeLast=1;shadow=0;dashed=0;align=center;arcSize=4;whiteSpace=wrap;html=1;collapsible=0;" value="referral" vertex="1">
+        <mxCell id="xAKRHtorDgn7swVq_PRL-265" parent="1" style="swimlane;childLayout=stackLayout;horizontal=1;startSize=50;horizontalStack=0;rounded=1;fontSize=14;fontStyle=0;strokeWidth=2;resizeParent=0;resizeLast=1;shadow=0;dashed=0;align=center;arcSize=4;whiteSpace=wrap;html=1;collapsible=0;" value="Referral" vertex="1">
           <mxGeometry height="150" width="160" x="-2120" y="360" as="geometry" />
         </mxCell>
-        <mxCell id="xAKRHtorDgn7swVq_PRL-266" parent="xAKRHtorDgn7swVq_PRL-265" style="align=left;strokeColor=none;fillColor=none;spacingLeft=4;spacingRight=4;fontSize=12;verticalAlign=top;rotatable=0;part=1;html=1;whiteSpace=wrap;" value="&lt;div&gt;referring professional&lt;/div&gt;&lt;div&gt;requested speciality&lt;/div&gt;&lt;div&gt;clinical reason&lt;/div&gt;&lt;div&gt;priority&lt;/div&gt;&lt;div&gt;status&lt;/div&gt;" vertex="1">
+        <mxCell id="xAKRHtorDgn7swVq_PRL-266" parent="xAKRHtorDgn7swVq_PRL-265" style="align=left;strokeColor=none;fillColor=none;spacingLeft=4;spacingRight=4;fontSize=12;verticalAlign=top;rotatable=0;part=1;html=1;whiteSpace=wrap;" value="referring professional [required]&lt;br&gt;requested specialty [0..1]&lt;br&gt;requested professional [0..1]&lt;br&gt;clinical reason&lt;br&gt;priority&lt;br&gt;status&lt;br&gt;{specialty or professional required}" vertex="1">
           <mxGeometry height="100" width="160" y="50" as="geometry" />
         </mxCell>
         <mxCell id="xAKRHtorDgn7swVq_PRL-269" edge="1" parent="1" source="xAKRHtorDgn7swVq_PRL-235" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.363;entryY=-0.012;entryDx=0;entryDy=0;entryPerimeter=0;startArrow=none;endArrow=none;startFill=0;endFill=0;dashed=0;" target="xAKRHtorDgn7swVq_PRL-265">
@@ -824,7 +825,7 @@
         <mxCell id="ical-patientFilter-body" parent="ical-patientFilter" style="align=left;strokeColor=none;fillColor=none;spacingLeft=10;spacingRight=10;fontSize=12;fontStyle=0;fontColor=#000000;verticalAlign=top;rotatable=0;part=1;html=1;whiteSpace=wrap;" value="&amp;lt;&amp;lt;AppointmentExportFilter.Patient&amp;gt;&amp;gt;&lt;br&gt;+ Id: Integer" vertex="1">
           <mxGeometry height="70" width="350" y="50" as="geometry" />
         </mxCell>
-        <mxCell id="ical-referral" parent="1" style="swimlane;childLayout=stackLayout;horizontal=1;startSize=50;horizontalStack=0;rounded=1;fontSize=14;fontStyle=0;strokeWidth=2;resizeParent=0;resizeLast=1;shadow=0;dashed=0;align=center;arcSize=4;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontStyle=1;collapsible=0;" value="Referral" vertex="1">
+        <mxCell id="ical-referral" parent="1" style="swimlane;childLayout=stackLayout;horizontal=1;startSize=50;horizontalStack=0;rounded=1;fontSize=14;fontStyle=0;strokeWidth=2;resizeParent=0;resizeLast=1;shadow=0;dashed=0;align=center;arcSize=4;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontStyle=1;collapsible=0;" value="Referral type" vertex="1">
           <mxGeometry height="120" width="350" x="-3790" y="2080" as="geometry" />
         </mxCell>
         <mxCell id="ical-referral-body" parent="ical-referral" style="align=left;strokeColor=none;fillColor=none;spacingLeft=10;spacingRight=10;fontSize=12;fontStyle=0;fontColor=#000000;verticalAlign=top;rotatable=0;part=1;html=1;whiteSpace=wrap;" value="&amp;lt;&amp;lt;AppointmentExportFilter.Referral&amp;gt;&amp;gt;&lt;br&gt;+ Type: String" vertex="1">
@@ -1052,13 +1053,13 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="ical-full-note" parent="1" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=15;" value="iCalendar additions only. All original domain entities, catalogs and relationships are retained.&#xa;The added classes match the earlier iCalendar class diagram; the gateway isolates Ical.Net from appointment selection and privacy rules." vertex="1">
+        <mxCell id="ical-full-note" parent="1" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=15;" value="iCalendar additions only. All original domain entities, catalogs and relationships are retained.&#10;The added classes match the earlier iCalendar class diagram; the gateway isolates Ical.Net from appointment selection and privacy rules." vertex="1">
           <mxGeometry height="90" width="3900" x="-3790" y="2340" as="geometry" />
         </mxCell>
         <mxCell id="ical-band-title" parent="1" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=26;fontStyle=1;" value="iCalendar export additions" vertex="1">
           <mxGeometry height="50" width="3900" x="-3790" y="790" as="geometry" />
         </mxCell>
-        <mxCell id="relationship-marker-legend" parent="1" style="text;html=0;whiteSpace=wrap;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontSize=15;" value="Multiplicity: 1 = exactly one; 0..1 = optional one; 0..* = zero or many; 1..* = one or many.&#xa;Counts are at entity-association ends. &quot;Is a&quot;, &quot;implements&quot;, datatype and method-use links have no object-count multiplicities. All arrowheads are removed." vertex="1">
+        <mxCell id="relationship-marker-legend" parent="1" style="text;html=0;whiteSpace=wrap;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontSize=15;" value="Multiplicity: 1 = exactly one; 0..1 = optional one; 0..* = zero or many; 1..* = one or many.&#10;Counts are at entity-association ends. &quot;Is a&quot;, &quot;implements&quot;, datatype and method-use links have no object-count multiplicities. All arrowheads are removed." vertex="1">
           <mxGeometry height="90" width="3900" x="-3790" y="2450" as="geometry" />
         </mxCell>
       </root>

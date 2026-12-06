@@ -1,3 +1,4 @@
+<?xml version='1.0' encoding='UTF-8'?>
 <mxfile host="app.diagrams.net" pages="2">
   <diagram name="01 iCalendar export - detailed sequence" id="ical-sequence-detail">
     <mxGraphModel dx="1133" dy="721" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="3260" pageHeight="2440" math="0" shadow="0">
@@ -7,7 +8,7 @@
         <mxCell id="ical-seq-title" parent="1" style="text;html=0;whiteSpace=wrap;overflow=hidden;align=left;verticalAlign=middle;fontColor=#172033;fontSize=13;fontSize=26;fontStyle=1;" value="Export booked appointments - detailed sequence diagram" vertex="1">
           <mxGeometry height="50" width="3100" x="50" y="25" as="geometry" />
         </mxCell>
-        <mxCell id="ical-seq-subtitle" parent="1" style="text;html=0;whiteSpace=wrap;overflow=hidden;align=left;verticalAlign=middle;fontColor=#172033;fontSize=13;fontSize=15;" value="Sample: staff selects professional 101 and leaves the start date blank. Existing application and services are already initialized.&#xa;Same visual style as the supplied SSDs; presentation and domain objects are expanded to show the Gateway pattern." vertex="1">
+        <mxCell id="ical-seq-subtitle" parent="1" style="text;html=0;whiteSpace=wrap;overflow=hidden;align=left;verticalAlign=middle;fontColor=#172033;fontSize=13;fontSize=15;" value="Sample: staff selects professional 101 and leaves the start date blank. Existing application and services are already initialized.&#10;Same visual style as the supplied SSDs; presentation and domain objects are expanded to show the Gateway pattern." vertex="1">
           <mxGeometry height="65" width="3100" x="50" y="85" as="geometry" />
         </mxCell>
         <mxCell id="ical-seq-staff" parent="1" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#eaf1fa;strokeColor=#334155;fontColor=#172033;fontSize=15;" value="Administrative staff" vertex="1">
@@ -37,7 +38,7 @@
             <mxPoint x="825" y="235" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="ical-seq-filter" parent="1" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#eaf1fa;strokeColor=#334155;fontColor=#172033;fontSize=15;" value=":Professional&#xa;&lt;&lt;export filter&gt;&gt;" vertex="1">
+        <mxCell id="ical-seq-filter" parent="1" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#eaf1fa;strokeColor=#334155;fontColor=#172033;fontSize=15;" value=":Professional&#10;&lt;&lt;export filter&gt;&gt;" vertex="1">
           <mxGeometry height="65" width="250" x="1055" y="170" as="geometry" />
         </mxCell>
         <mxCell id="ical-seq-filter-life" edge="1" parent="1" style="edgeStyle=none;html=0;rounded=0;endArrow=none;endFill=1;strokeColor=#334155;fontColor=#172033;fontSize=13;labelBackgroundColor=#ffffff;verticalAlign=bottom;spacingBottom=7;dashed=1;" value="">
@@ -46,7 +47,7 @@
             <mxPoint x="1180" y="235" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="ical-seq-service" parent="1" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#eaf1fa;strokeColor=#334155;fontColor=#172033;fontSize=15;" value=":AppointmentExportService&#xa;&lt;&lt;domain&gt;&gt;" vertex="1">
+        <mxCell id="ical-seq-service" parent="1" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#eaf1fa;strokeColor=#334155;fontColor=#172033;fontSize=15;" value=":AppointmentExportService&#10;&lt;&lt;domain&gt;&gt;" vertex="1">
           <mxGeometry height="65" width="300" x="1390" y="170" as="geometry" />
         </mxCell>
         <mxCell id="ical-seq-service-life" edge="1" parent="1" style="edgeStyle=none;html=0;rounded=0;endArrow=none;endFill=1;strokeColor=#334155;fontColor=#172033;fontSize=13;labelBackgroundColor=#ffffff;verticalAlign=bottom;spacingBottom=7;dashed=1;" value="">
@@ -55,7 +56,7 @@
             <mxPoint x="1540" y="235" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="ical-seq-state" parent="1" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#eaf1fa;strokeColor=#334155;fontColor=#172033;fontSize=15;" value=":ScheduleState&#xa;&lt;&lt;domain&gt;&gt;" vertex="1">
+        <mxCell id="ical-seq-state" parent="1" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#eaf1fa;strokeColor=#334155;fontColor=#172033;fontSize=15;" value=":ScheduleState&#10;&lt;&lt;domain&gt;&gt;" vertex="1">
           <mxGeometry height="65" width="250" x="1780" y="170" as="geometry" />
         </mxCell>
         <mxCell id="ical-seq-state-life" edge="1" parent="1" style="edgeStyle=none;html=0;rounded=0;endArrow=none;endFill=1;strokeColor=#334155;fontColor=#172033;fontSize=13;labelBackgroundColor=#ffffff;verticalAlign=bottom;spacingBottom=7;dashed=1;" value="">
@@ -64,7 +65,7 @@
             <mxPoint x="1905" y="235" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="ical-seq-appointment" parent="1" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#eaf1fa;strokeColor=#334155;fontColor=#172033;fontSize=15;" value=":Appointment&#xa;&lt;&lt;domain&gt;&gt;" vertex="1">
+        <mxCell id="ical-seq-appointment" parent="1" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#eaf1fa;strokeColor=#334155;fontColor=#172033;fontSize=15;" value=":Appointment&#10;&lt;&lt;domain&gt;&gt;" vertex="1">
           <mxGeometry height="65" width="250" x="2100" y="170" as="geometry" />
         </mxCell>
         <mxCell id="ical-seq-appointment-life" edge="1" parent="1" style="edgeStyle=none;html=0;rounded=0;endArrow=none;endFill=1;strokeColor=#334155;fontColor=#172033;fontSize=13;labelBackgroundColor=#ffffff;verticalAlign=bottom;spacingBottom=7;dashed=1;" value="">
@@ -73,7 +74,7 @@
             <mxPoint x="2225" y="235" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="ical-seq-event" parent="1" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#eaf1fa;strokeColor=#334155;fontColor=#172033;fontSize=15;" value=":CalendarExportEvent&#xa;&lt;&lt;safe domain record&gt;&gt;" vertex="1">
+        <mxCell id="ical-seq-event" parent="1" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#eaf1fa;strokeColor=#334155;fontColor=#172033;fontSize=15;" value=":CalendarExportEvent&#10;&lt;&lt;safe domain record&gt;&gt;" vertex="1">
           <mxGeometry height="65" width="290" x="2420" y="170" as="geometry" />
         </mxCell>
         <mxCell id="ical-seq-event-life" edge="1" parent="1" style="edgeStyle=none;html=0;rounded=0;endArrow=none;endFill=1;strokeColor=#334155;fontColor=#172033;fontSize=13;labelBackgroundColor=#ffffff;verticalAlign=bottom;spacingBottom=7;dashed=1;" value="">
@@ -82,7 +83,7 @@
             <mxPoint x="2565" y="235" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="ical-seq-gateway" parent="1" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#eaf1fa;strokeColor=#334155;fontColor=#172033;fontSize=15;" value=":IcalNetExportGateway&#xa;&lt;&lt;gateway implementation&gt;&gt;" vertex="1">
+        <mxCell id="ical-seq-gateway" parent="1" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#eaf1fa;strokeColor=#334155;fontColor=#172033;fontSize=15;" value=":IcalNetExportGateway&#10;&lt;&lt;gateway implementation&gt;&gt;" vertex="1">
           <mxGeometry height="65" width="330" x="2800" y="170" as="geometry" />
         </mxCell>
         <mxCell id="ical-seq-gateway-life" edge="1" parent="1" style="edgeStyle=none;html=0;rounded=0;endArrow=none;endFill=1;strokeColor=#334155;fontColor=#172033;fontSize=13;labelBackgroundColor=#ffffff;verticalAlign=bottom;spacingBottom=7;dashed=1;" value="">
@@ -272,7 +273,7 @@
             <mxPoint x="2965" y="1510" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="ical-seq-result" parent="1" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#eaf1fa;strokeColor=#334155;fontColor=#172033;fontSize=15;" value=":CalendarExportResult&#xa;&lt;&lt;domain record&gt;&gt;" vertex="1">
+        <mxCell id="ical-seq-result" parent="1" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#eaf1fa;strokeColor=#334155;fontColor=#172033;fontSize=15;" value=":CalendarExportResult&#10;&lt;&lt;domain record&gt;&gt;" vertex="1">
           <mxGeometry height="55" width="400" x="2390" y="1595" as="geometry" />
         </mxCell>
         <mxCell id="ical-seq-result-life" edge="1" parent="1" style="edgeStyle=none;html=0;rounded=0;endArrow=none;endFill=1;strokeColor=#334155;fontColor=#172033;fontSize=13;labelBackgroundColor=#ffffff;verticalAlign=bottom;spacingBottom=7;dashed=1;" value="">
@@ -287,7 +288,7 @@
             <mxPoint x="2390" y="1620" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="ical-seq-footer" parent="1" style="text;html=0;whiteSpace=wrap;overflow=hidden;align=left;verticalAlign=middle;fontColor=#172033;fontSize=13;fontSize=14;" value="Privacy: no patient names, RAMQ, insurance, diagnosis, medical notes or referral text reach the gateway. Cancelled appointments are excluded.&#xa;Professional, patient and referral-type exports follow the same flow, changing only the filter. UTF-8 file writing and overwrite confirmation belong to presentation.&#xa;The external Ical.Net call is summarized on the gateway lifeline; no online calendar service is contacted." vertex="1">
+        <mxCell id="ical-seq-footer" parent="1" style="text;html=0;whiteSpace=wrap;overflow=hidden;align=left;verticalAlign=middle;fontColor=#172033;fontSize=13;fontSize=14;" value="Privacy: no patient names, RAMQ, insurance, diagnosis, medical notes or referral text reach the gateway. Cancelled appointments are excluded.&#10;Professional, patient and referral type exports follow the same flow, changing only the filter. UTF-8 file writing and overwrite confirmation belong to presentation.&#10;The external Ical.Net call is summarized on the gateway lifeline; no online calendar service is contacted." vertex="1">
           <mxGeometry height="110" width="3100" x="50" y="2190" as="geometry" />
         </mxCell>
         <mxCell id="ical-seq-legend" parent="1" style="text;html=0;whiteSpace=wrap;overflow=hidden;align=left;verticalAlign=middle;fontColor=#172033;fontSize=13;fontSize=13;" value="Solid arrows: calls / requests    Dashed arrows: returns / responses    alt: one outcome    loop: repeated evaluation    critical: shared-state lock" vertex="1">
