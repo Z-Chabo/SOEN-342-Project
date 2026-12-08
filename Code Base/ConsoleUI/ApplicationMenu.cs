@@ -29,7 +29,7 @@ public partial class Program
                     case "5": RunAction(() => CalendarExportConsole.ExportForPatient(exportService,
                         user.PatientId ?? throw new InvalidOperationException("This patient account is not linked to a patient record."))); break;
                     case "6": RunAction(() => ShowPatientProfile(patientService, user)); break;
-                    case "7": RunAction(() => ShowPatientReferrals(referralService, user.PatientId ?? 0)); break;
+                    case "7": RunAction(() => ShowPatientReferrals(referralService, user.PatientId ?? 0, availabilityService)); break;
                     default: Console.WriteLine("Choose an option shown for your role."); break;
                 }
                 continue;
@@ -104,7 +104,7 @@ public partial class Program
                     break;
                 case "18": RunAction(() => ManageResources(resourceService, appointmentService, availabilityService)); break;
                 case "16": RunAction(() => CreateReferral(referralService, patientService, availabilityService, externalOnly: true)); break;
-                case "17": RunAction(() => ViewAndUpdateReferrals(referralService, patientService)); break;
+                case "17": RunAction(() => ViewAndUpdateReferrals(referralService, patientService, availabilityService)); break;
                 default:
                     Console.WriteLine("Choose an option shown for your role.");
                     break;

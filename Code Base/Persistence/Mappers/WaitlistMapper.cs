@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 public sealed class WaitlistMapper
 {
@@ -39,4 +40,7 @@ public sealed class WaitlistMapper
 
     public void UpdatePosition(WaitlistEntry entry) => gateway.UpdatePosition(entry.Id, entry.QueuePosition);
     public void Delete(WaitlistEntry entry) => gateway.Delete(entry.Id);
+
+    public void SaveOrder(IReadOnlyList<WaitlistEntry> ordered, WaitlistEntry? removed = null) =>
+        gateway.SaveOrder(ordered.Select(entry => entry.Id).ToArray(), removed?.Id);
 }

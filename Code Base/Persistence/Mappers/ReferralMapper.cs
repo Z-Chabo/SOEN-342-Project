@@ -10,11 +10,12 @@ public sealed class ReferralMapper
     {
         long id = gateway.Insert(referral.PatientId, referral.ReferringProfessionalId,
             referral.ReferringProfessionalName, referral.RequestedSpecialty,
-            referral.ClinicalReason, referral.Priority, referral.Status);
+            referral.ClinicalReason, referral.Priority, referral.Status, referral.RequestedProfessionalId);
         return new Referral { Id = checked((int)id), PatientId = referral.PatientId,
             ReferringProfessionalId = referral.ReferringProfessionalId,
             ReferringProfessionalName = referral.ReferringProfessionalName,
             RequestedSpecialty = referral.RequestedSpecialty,
+            RequestedProfessionalId = referral.RequestedProfessionalId,
             ClinicalReason = referral.ClinicalReason, Priority = referral.Priority, Status = referral.Status };
     }
 
@@ -42,6 +43,7 @@ public sealed class ReferralMapper
     private static Referral Map(ReferralRecord row) => new() { Id = checked((int)row.Id),
         PatientId = checked((int)row.PatientId), ReferringProfessionalId = row.ReferringProfessionalId is long id ? checked((int)id) : null,
         ReferringProfessionalName = row.ReferringProfessionalName, RequestedSpecialty = row.RequestedSpecialty,
+        RequestedProfessionalId = row.RequestedProfessionalId is long targetId ? checked((int)targetId) : null,
         ClinicalReason = row.ClinicalReason,
         Priority = row.Priority, Status = row.Status };
 }

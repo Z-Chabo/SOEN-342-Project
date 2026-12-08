@@ -82,22 +82,22 @@ public partial class Program
             OfferWaitlist(availability, waitlist, patient);
             return;
         }
-        int? referralId = SelectAppointmentReferral(referrals, patient.Id);
+        int? referralId = SelectAppointmentReferral(referrals, patient.Id, availability);
         var appointment = appointments.BookAppointment(patient, professionalId, requestedTime, referralId);
         Console.WriteLine($"\nAppointment booked.\nAppointment ID: {appointment.Id}\nPatient: {appointment.Patient.Name}\nTime: {appointment.Start:yyyy-MM-dd HH:mm}\nClinic: {ClinicName(availability, appointment.ClinicLocationId)}\n");
     }
 
-    private static int? SelectAppointmentReferral(ReferralService? referrals, int patientId)
+    private static int? SelectAppointmentReferral(ReferralService? referrals, int patientId, AvailabilityService availability)
     {
         var choices = referrals?.GetForPatient(patientId) ?? Array.Empty<Referral>();
         if (choices.Length == 0) return null;
         Console.WriteLine("\nAvailable referrals:");
         foreach (var referral in choices)
-            Console.WriteLine($"  {referral.Id}. {referral.RequestedSpecialty} ({referral.Status})");
+            Console.WriteLine($"  {referral.Id}. {DescribeReferralTarget(referral, availability)} ({referral.Status})");
         while (true)
         {
-            string input = ReadRequired("Referral ID to link (blank for none): ");
-            if (input.Length == 0) return null;
+            string? input = ReadOptional("Referral ID to link (blank for none): ");
+            if (input is null) return null;
             if (int.TryParse(input, out int id) && choices.Any(r => r.Id == id)) return id;
             Console.WriteLine("Choose a listed referral ID, or leave blank.");
         }

@@ -14,4 +14,4 @@ public sealed record AppointmentRecord(long Id, long PatientId, long Professiona
     string? Observations, string? Diagnosis, string? TreatmentRecommendations, string? FollowUpRequirements);
 public sealed record ReferralRecord(long Id, long PatientId, long? ReferringProfessionalId,
     string ReferringProfessionalName, string RequestedSpecialty,
-    string ClinicalReason, string Priority, string Status);
+    string ClinicalReason, string Priority, string Status, long? RequestedProfessionalId);

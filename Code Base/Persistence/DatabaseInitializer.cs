@@ -25,19 +25,38 @@ public sealed class DatabaseInitializer
 
         string schema = File.ReadAllText(schemaPath);
         using SqliteConnection connection = databaseConnection.CreateConnection();
+        using SqliteTransaction transaction = connection.BeginTransaction();
         using SqliteCommand command = connection.CreateCommand();
+        command.Transaction = transaction;
+
         command.CommandText = schema;
         command.ExecuteNonQuery();
         command.CommandText = "PRAGMA table_info(AppointmentResource);";
+        bool hasOrigin = false;
         using (SqliteDataReader reader = command.ExecuteReader())
         {
-            bool hasOrigin = false;
             while (reader.Read())
                 hasOrigin |= string.Equals(reader.GetString(1), "IsAutomatic", StringComparison.OrdinalIgnoreCase);
-            if (hasOrigin) return;
         }
-        command.CommandText = "ALTER TABLE AppointmentResource ADD COLUMN IsAutomatic INTEGER NOT NULL DEFAULT 0 CHECK (IsAutomatic IN (0, 1));";
-        command.ExecuteNonQuery();
+        if (!hasOrigin)
+        {
+            command.CommandText = "ALTER TABLE AppointmentResource ADD COLUMN IsAutomatic INTEGER NOT NULL DEFAULT 0 CHECK (IsAutomatic IN (0, 1));";
+            command.ExecuteNonQuery();
+        }
+
+        command.CommandText = "PRAGMA table_info(Referrals);";
+        bool hasRequestedProfessional = false;
+        using (SqliteDataReader reader = command.ExecuteReader())
+        {
+            while (reader.Read())
+                hasRequestedProfessional |= string.Equals(reader.GetString(1), "RequestedProfessionalId", StringComparison.OrdinalIgnoreCase);
+        }
+        if (!hasRequestedProfessional)
+        {
+            command.CommandText = "ALTER TABLE Referrals ADD COLUMN RequestedProfessionalId INTEGER NULL REFERENCES MedicalProfessionals(Id);";
+            command.ExecuteNonQuery();
+        }
+        transaction.Commit();
     }
 
 }

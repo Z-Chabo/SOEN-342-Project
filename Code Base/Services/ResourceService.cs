@@ -35,48 +35,59 @@ public sealed class ResourceService
 
     public Appointment SaveBooking(Appointment appointment, AppointmentMapper mapper, Appointment? original = null)
     {
-        var booked = gateway.InTransaction((db, tx) =>
+        Appointment booked;
+        try
         {
-            var manual = original is null ? Array.Empty<Resource>() :
-                gateway.SelectManual(original.Id, db, tx).ToArray();
-            var free = gateway.Select(appointment.ClinicLocationId, connection: db, transaction: tx)
-                .Where(r => gateway.IsFree(r.ResourceId, appointment.Start, appointment.End, original?.Id, db, tx)).ToArray();
-            var room = free.FirstOrDefault(r => r.Type == ResourceType.ExaminationRoom)
-                ?? throw new InvalidOperationException("No examination room is available at this clinic and time.");
-            string specialty = availability.FindProfessionalById(appointment.ProfessionalId)?.Specialty ?? "";
-            string? equipmentName = RequiredEquipment(specialty);
-            Resource? equipment = equipmentName is null ? null : free.FirstOrDefault(r => r.Type == ResourceType.Equipment && r.Name.Equals(equipmentName, StringComparison.OrdinalIgnoreCase));
-            if (equipmentName is not null && equipment is null)
-                throw new InvalidOperationException($"No {equipmentName} is available at this clinic and time.");
-            var allocatedIds = new System.Collections.Generic.HashSet<int> { room.ResourceId };
-            if (equipment is not null) allocatedIds.Add(equipment.ResourceId);
-            var transferred = new System.Collections.Generic.List<Resource>();
-            foreach (var extra in manual)
+            booked = gateway.InTransaction((db, tx) =>
             {
-                Resource? replacement = free.FirstOrDefault(r =>
-                    !allocatedIds.Contains(r.ResourceId) && r.Type == extra.Type &&
-                    (r.ResourceId == extra.ResourceId ||
-                     (appointment.ClinicLocationId != original!.ClinicLocationId &&
-                      r.Name.Equals(extra.Name, StringComparison.OrdinalIgnoreCase))));
-                if (replacement is null)
-                    throw new InvalidOperationException($"No available {extra.Name} is available for the rescheduled appointment.");
-                allocatedIds.Add(replacement.ResourceId);
-                transferred.Add(replacement);
-            }
-            // The old booking is cancelled inside the transaction so its slot/resources can be reused.
-            if (original is not null)
-            {
-                original.Status = AppointmentStatus.Cancelled;
-                try { mapper.Save(original, db, tx); }
-                finally { original.Status = AppointmentStatus.Booked; }
-            }
-            var saved = mapper.Save(appointment, db, tx);
-            gateway.Allocate(saved.Id, room.ResourceId, db, tx, automatic: true);
-            if (equipment is not null) gateway.Allocate(saved.Id, equipment.ResourceId, db, tx, automatic: true);
-            foreach (var extra in transferred)
-                gateway.Allocate(saved.Id, extra.ResourceId, db, tx);
-            return saved;
-        });
+                var manual = original is null ? Array.Empty<Resource>() :
+                    gateway.SelectManual(original.Id, db, tx).ToArray();
+                var free = gateway.Select(appointment.ClinicLocationId, connection: db, transaction: tx)
+                    .Where(r => gateway.IsFree(r.ResourceId, appointment.Start, appointment.End, original?.Id, db, tx)).ToArray();
+                var room = free.FirstOrDefault(r => r.Type == ResourceType.ExaminationRoom)
+                    ?? throw new InvalidOperationException("No examination room is available at this clinic and time.");
+                string specialty = availability.FindProfessionalById(appointment.ProfessionalId)?.Specialty ?? "";
+                string? equipmentName = RequiredEquipment(specialty);
+                Resource? equipment = equipmentName is null ? null : free.FirstOrDefault(r => r.Type == ResourceType.Equipment && r.Name.Equals(equipmentName, StringComparison.OrdinalIgnoreCase));
+                if (equipmentName is not null && equipment is null)
+                    throw new InvalidOperationException($"No {equipmentName} is available at this clinic and time.");
+                var allocatedIds = new System.Collections.Generic.HashSet<int> { room.ResourceId };
+                if (equipment is not null) allocatedIds.Add(equipment.ResourceId);
+                var transferred = new System.Collections.Generic.List<Resource>();
+                foreach (var extra in manual)
+                {
+                    Resource? replacement = free.FirstOrDefault(r =>
+                        !allocatedIds.Contains(r.ResourceId) && r.Type == extra.Type &&
+                        (r.ResourceId == extra.ResourceId ||
+                         (appointment.ClinicLocationId != original!.ClinicLocationId &&
+                          r.Name.Equals(extra.Name, StringComparison.OrdinalIgnoreCase))));
+                    if (replacement is null)
+                        throw new InvalidOperationException($"No available {extra.Name} is available for the rescheduled appointment.");
+                    allocatedIds.Add(replacement.ResourceId);
+                    transferred.Add(replacement);
+                }
+                // The old booking is cancelled inside the transaction so its slot/resources can be reused.
+                if (original is not null)
+                {
+                    original.Status = AppointmentStatus.Cancelled;
+                    try { mapper.Save(original, db, tx); }
+                    finally { original.Status = AppointmentStatus.Booked; }
+                }
+                var saved = mapper.Save(appointment, db, tx);
+                gateway.Allocate(saved.Id, room.ResourceId, db, tx, automatic: true);
+                if (equipment is not null) gateway.Allocate(saved.Id, equipment.ResourceId, db, tx, automatic: true);
+                foreach (var extra in transferred)
+                    gateway.Allocate(saved.Id, extra.ResourceId, db, tx);
+                return saved;
+            });
+        }
+        catch (SqliteException error) when (original is not null)
+        {
+            // InTransaction has disposed the failed transaction and rolled it
+            // back before this user-facing error reaches the console.
+            throw new InvalidOperationException(
+                "Could not reschedule the appointment. Your original booking and resource reservations have been kept. Please try again.", error);
+        }
         foreach (var resource in GetAssigned(booked))
             AuditService.Record($"Assigned resource {resource.ResourceId} to appointment", booked.Id);
         return booked;

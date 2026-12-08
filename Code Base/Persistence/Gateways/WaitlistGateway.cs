@@ -36,7 +36,26 @@ public sealed class WaitlistGateway : GatewayBase
         return entries;
     });
 
-    public void UpdatePosition(int id, int position) => WithConnection(null, null, (db, tx) =>
+    public void SaveOrder(IReadOnlyList<int> orderedEntryIds, int? removedEntryId = null)
+    {
+        try
+        {
+            using var connection = DatabaseConnection.CreateConnection();
+            using var transaction = connection.BeginTransaction();
+            if (removedEntryId is int removedId) Delete(removedId, connection, transaction);
+            for (int index = 0; index < orderedEntryIds.Count; index++)
+                UpdatePosition(orderedEntryIds[index], index + 1, connection, transaction);
+            transaction.Commit();
+        }
+        catch (SqliteException error)
+        {
+            throw new InvalidOperationException(
+                "Could not update the waitlist. The original queue has been kept. Please try again.", error);
+        }
+    }
+
+    public void UpdatePosition(int id, int position, SqliteConnection? connection = null,
+        SqliteTransaction? transaction = null) => WithConnection(connection, transaction, (db, tx) =>
     {
         using var cmd = CreateCommand(db, tx,
             "UPDATE WaitlistEntries SET QueuePosition=$position WHERE Id=$id;");
@@ -46,7 +65,8 @@ public sealed class WaitlistGateway : GatewayBase
         return 0;
     });
 
-    public void Delete(int id) => WithConnection(null, null, (db, tx) =>
+    public void Delete(int id, SqliteConnection? connection = null,
+        SqliteTransaction? transaction = null) => WithConnection(connection, transaction, (db, tx) =>
     {
         using var cmd = CreateCommand(db, tx, "DELETE FROM WaitlistEntries WHERE Id=$id;");
         cmd.Parameters.AddWithValue("$id", id);

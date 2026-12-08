@@ -50,6 +50,19 @@ public class AppointmentService
                 Referral? linkedReferral = referrals?.FindById(selectedReferral);
                 if (linkedReferral is null || linkedReferral.PatientId != patient.Id)
                     throw new ArgumentException("The referral does not belong to this patient.", nameof(referralId));
+                if (string.Equals(linkedReferral.Status, "Completed", StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException(
+                        "A completed referral cannot be used to book or reschedule an appointment.");
+
+                var professional = availabilityService.FindProfessionalById(professionalId)
+                    ?? throw new ArgumentException("The selected professional was not found.", nameof(professionalId));
+                if (linkedReferral.RequestedProfessionalId is int targetId && professionalId != targetId)
+                    throw new InvalidOperationException(
+                        $"This referral requests professional ID {targetId}. Choose the requested professional.");
+                if (!string.Equals(linkedReferral.RequestedSpecialty.Trim(), professional.Specialty.Trim(),
+                    StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException(
+                        $"This referral requests {linkedReferral.RequestedSpecialty}, but the selected professional's specialty is {professional.Specialty}. Choose a matching professional.");
             }
 
             // Indirectly use Search Availability.
@@ -65,6 +78,12 @@ public class AppointmentService
 
             Availability selectedSlot = state.Availabilities.Single(a =>
                 a.ProfessionalId == professionalId && a.Start == requestedTime);
+            if (state.Appointments.Any(a => a.Status == AppointmentStatus.Booked &&
+                a.Id != original?.Id && a.Patient.Id == patient.Id &&
+                requestedTime < a.End && selectedSlot.End > a.Start))
+                throw new InvalidOperationException(
+                    "This patient already has an appointment at this time. Choose another time.");
+
             Appointment appointment = new Appointment
             {
                 Id = mapper is null ? state.Appointments.Count + 1 : 0,
@@ -164,7 +183,7 @@ public class AppointmentService
                 AuditService.Record("Rescheduled appointment", saved.Id);
                 return saved;
             }
-            Appointment replacement = BookAppointment(current.Patient, professionalId, requestedTime, current.ReferralId);
+            Appointment replacement = BookAppointmentCore(current.Patient, professionalId, requestedTime, current.ReferralId, current);
             current.Status = AppointmentStatus.Cancelled;
             try { if (mapper is not null) mapper.Save(current); }
             catch

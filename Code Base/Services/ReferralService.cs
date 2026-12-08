@@ -11,7 +11,7 @@ public sealed class ReferralService
     { this.patients = patients ?? throw new ArgumentNullException(nameof(patients)); this.availability = availability ?? throw new ArgumentNullException(nameof(availability)); this.mapper = mapper ?? throw new ArgumentNullException(nameof(mapper)); }
 
     public Referral Create(int patientId, int? referringProfessionalId, string? externalProfessionalName,
-        string specialty, string reason, string priority)
+        string? specialty, string reason, string priority, int? requestedProfessionalId = null)
     {
         Patient patient = patients.FindById(patientId) ?? throw new ArgumentException("Patient was not found.");
         string referrer;
@@ -21,24 +21,31 @@ public sealed class ReferralService
             referrer = $"{professional.Title} {professional.FirstName} {professional.LastName}";
         }
         else referrer = Clean(externalProfessionalName) ?? throw new ArgumentException("A referring professional is required.");
-        specialty = Clean(specialty) ?? throw new ArgumentException("Requested specialty is required.");
+        if (requestedProfessionalId is int targetId)
+        {
+            var target = availability.FindProfessionalById(targetId)
+                ?? throw new ArgumentException("Requested professional was not found.", nameof(requestedProfessionalId));
+            specialty = target.Specialty;
+        }
+        specialty = Clean(specialty) ?? throw new ArgumentException("Requested specialty or professional is required.");
         reason = Clean(reason) ?? throw new ArgumentException("Clinical reason is required.");
         priority = Clean(priority) ?? "Normal";
         var saved = mapper.Save(new Referral { PatientId = patient.Id, ReferringProfessionalId = referringProfessionalId,
             ReferringProfessionalName = referrer, RequestedSpecialty = specialty,
+            RequestedProfessionalId = requestedProfessionalId,
             ClinicalReason = reason,
             Priority = priority, Status = "Pending" });
         AuditService.Record("Created referral", saved.Id);
         return saved;
     }
 
-    public Referral CreateByDoctor(int patientId, int professionalId, string specialty,
-        string reason, string priority) =>
-        Create(patientId, professionalId, null, specialty, reason, priority);
+    public Referral CreateByDoctor(int patientId, int professionalId, string? specialty,
+        string reason, string priority, int? requestedProfessionalId = null) =>
+        Create(patientId, professionalId, null, specialty, reason, priority, requestedProfessionalId);
 
-    public Referral CreateExternal(int patientId, string externalProfessionalName, string specialty,
-        string reason, string priority) =>
-        Create(patientId, null, externalProfessionalName, specialty, reason, priority);
+    public Referral CreateExternal(int patientId, string externalProfessionalName, string? specialty,
+        string reason, string priority, int? requestedProfessionalId = null) =>
+        Create(patientId, null, externalProfessionalName, specialty, reason, priority, requestedProfessionalId);
 
     public Referral[] GetForPatient(int patientId) => mapper.FindByPatient(patientId).ToArray();
     public Referral? FindById(int id) => mapper.FindById(id);

@@ -48,6 +48,7 @@ CREATE TABLE IF NOT EXISTS Referrals (
     ReferringProfessionalId INTEGER NULL,
     ReferringProfessionalName TEXT NOT NULL CHECK (length(trim(ReferringProfessionalName)) > 0),
     RequestedSpecialty TEXT NOT NULL CHECK (length(trim(RequestedSpecialty)) > 0),
+    RequestedProfessionalId INTEGER NULL REFERENCES MedicalProfessionals(Id),
     ClinicalReason TEXT NOT NULL CHECK (length(trim(ClinicalReason)) > 0),
     Priority TEXT NOT NULL CHECK (length(trim(Priority)) > 0),
     Status TEXT NOT NULL DEFAULT 'Pending' CHECK (length(trim(Status)) > 0),

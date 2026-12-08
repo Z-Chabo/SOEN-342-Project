@@ -86,19 +86,19 @@ public sealed class WaitlistService
         {
             var entry = state.WaitlistEntries.SingleOrDefault(e => e.Id == entryId)
                 ?? throw new ArgumentException("Waitlist entry was not found.", nameof(entryId));
-            if (mapper is not null) mapper.Delete(entry);
-            state.WaitlistEntries.Remove(entry);
-            SaveOrder(state.WaitlistEntries.OrderBy(e => e.QueuePosition).ThenBy(e => e.Id).ToList());
+            var remaining = state.WaitlistEntries.Where(e => e.Id != entryId)
+                .OrderBy(e => e.QueuePosition).ThenBy(e => e.Id).ToList();
+            SaveOrder(remaining, entry);
             AuditService.Record("Removed waitlist entry", entryId);
         }
     }
 
-    private void SaveOrder(System.Collections.Generic.IReadOnlyList<WaitlistEntry> ordered)
+    private void SaveOrder(System.Collections.Generic.IReadOnlyList<WaitlistEntry> ordered, WaitlistEntry? removed = null)
     {
+        // Do not change the live queue until every database write has committed.
+        mapper?.SaveOrder(ordered, removed);
         for (int index = 0; index < ordered.Count; index++)
-        {
             ordered[index].QueuePosition = index + 1;
-            if (mapper is not null) mapper.UpdatePosition(ordered[index]);
-        }
+        if (removed is not null) state.WaitlistEntries.Remove(removed);
     }
 }

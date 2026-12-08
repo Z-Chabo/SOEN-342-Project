@@ -27,7 +27,7 @@ public sealed class AppointmentGateway : GatewayBase
             cmd.Parameters.AddWithValue("$followUp", (object?)followUpRequirements ?? DBNull.Value);
             cmd.Parameters.AddWithValue("$status", status); cmd.Parameters.AddWithValue("$arrived", arrived ? 1 : 0); cmd.Parameters.AddWithValue("$arrivalTime", arrivalTime is DateTime at ? Format(at) : DBNull.Value);
             cmd.Parameters.AddWithValue("$clinic", clinicLocationId);
-            return (long)cmd.ExecuteScalar()!;
+            return ExecuteBookingWrite(() => (long)cmd.ExecuteScalar()!);
         });
 
     public AppointmentRecord? SelectById(long id, SqliteConnection? connection = null, SqliteTransaction? transaction = null) =>
@@ -85,7 +85,7 @@ public sealed class AppointmentGateway : GatewayBase
             cmd.Parameters.AddWithValue("$followUp", (object?)followUpRequirements ?? DBNull.Value);
             cmd.Parameters.AddWithValue("$status", status); cmd.Parameters.AddWithValue("$arrived", arrived ? 1 : 0); cmd.Parameters.AddWithValue("$arrivalTime", arrivalTime is DateTime at ? Format(at) : DBNull.Value);
             cmd.Parameters.AddWithValue("$clinic", clinicLocationId);
-            cmd.Parameters.AddWithValue("$id", id); return cmd.ExecuteNonQuery();
+            cmd.Parameters.AddWithValue("$id", id); return ExecuteBookingWrite(cmd.ExecuteNonQuery);
         });
 
     public int Delete(long id, SqliteConnection? connection = null, SqliteTransaction? transaction = null) =>
@@ -94,6 +94,17 @@ public sealed class AppointmentGateway : GatewayBase
             using var cmd = CreateCommand(db, tx, "DELETE FROM Appointments WHERE Id=$id;");
             cmd.Parameters.AddWithValue("$id", id); return cmd.ExecuteNonQuery();
         });
+
+    private static T ExecuteBookingWrite<T>(Func<T> write)
+    {
+        try { return write(); }
+        catch (SqliteException error) when (error.SqliteErrorCode == 19 &&
+            error.Message.Contains("Booked appointments cannot overlap for the same professional or patient.", StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException(
+                "The patient or professional already has an appointment at this time. Choose another time.", error);
+        }
+    }
 
     private static AppointmentRecord Read(SqliteDataReader r) =>
         new(r.GetInt64(0), r.GetInt64(1), r.GetInt64(2), Parse(r.GetString(3)), Parse(r.GetString(4)),
